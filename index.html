@@ -827,7 +827,19 @@ body.story .app{grid-template-rows:1fr}
 .chz button{width:42px;height:42px;border:0;border-radius:10px;background:#fff;color:#14181f;box-shadow:0 2px 8px rgba(0,0,0,.22);font-size:20px;cursor:pointer}
 #chartEmpty{position:absolute;left:0;right:0;top:35%}
 .repchart svg{max-width:100%;height:auto}
+#scrub{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:610;background:var(--card);border-radius:14px;box-shadow:0 2px 14px rgba(0,0,0,.28);padding:8px 12px 10px;width:min(640px,calc(100% - 160px));font-size:14px}
+#scrub .scrow{display:flex;gap:6px;align-items:center}#scrub input[type=range]{flex:1;min-width:60px;accent-color:#d62828}
+#scrub .sclab{margin-top:4px;color:var(--muted);line-height:1.35}#scrub .sclab b{color:var(--ink)}
+#scrub .scticks{position:relative;height:6px;margin:2px 0 0 calc(3*38px + 12px);margin-right:44px}#scrub .scticks i{position:absolute;top:0;width:2px;height:6px;background:#adb5bd;border-radius:1px}
+.toolbar #timeBtn.on{background:#14213d;color:#fff}
+.certbox{display:grid;gap:0}.certt{color:#e67700}
+.plan{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px}.plan .srow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.plan .srow span:first-child{flex:1;font-weight:600}.plan .srow small{color:var(--muted)}
+.task{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}.task input{width:20px;height:20px;margin:2px 0 0}.task>div{cursor:pointer}.task b{display:block}.task small{display:block;color:var(--muted)}.task.done b{text-decoration:line-through;color:var(--muted)}.task.late{background:linear-gradient(90deg,rgba(214,40,40,.08),transparent)}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{padding-left:9px;padding-right:9px}
+body.story #scrub,body.printing #scrub{display:none!important}
+@media print{#scrub{display:none!important}}
 @media(max-width:760px){
+ #scrub{top:10px;bottom:auto;left:54px;right:62px;transform:none;width:auto;padding:6px 8px 8px}#scrub .scticks{display:none}#scrub .btn.sm{padding:4px 7px}
  header h1{display:none}
  #caseSel{flex:1;max-width:none}
  .search{order:3;flex-basis:100%;max-width:none}
@@ -881,6 +893,7 @@ body.printing #map{width:680px!important;height:460px!important}
   <h1>แผนที่คดี</h1>
   <select id="caseSel" aria-label="เลือกคดี"></select>
   <button class="hbtn go" id="storyBtn">▶ พรีเซนต์</button>
+  <button class="hbtn" id="saveBtn" title="บันทึกแอพพร้อมคดีเป็นไฟล์ (Ctrl+S)">💾 บันทึก</button>
   <form class="search" id="searchForm">
    <input id="q" type="search" placeholder="ค้นหาสถานที่ เช่น สยามพารากอน">
    <button class="hbtn" type="submit">ค้นหา</button>
@@ -899,8 +912,10 @@ body.printing #map{width:680px!important;height:460px!important}
     <button data-mode="measure" title="วัดระยะ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><span class="lb">วัดระยะ</span></button>
     <button id="satBtn" title="สลับภาพดาวเทียม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg><span class="lb" id="satLb">ดาวเทียม</span></button>
     <button id="myLoc" title="ตำแหน่งปัจจุบันของฉัน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span class="lb">ตำแหน่งฉัน</span></button>
+    <button id="timeBtn" title="เลื่อนดูตามเวลา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="lb">เลื่อนเวลา</span></button>
    </div>
    <div class="modebar" id="modebar" hidden></div>
+   <div id="scrub" hidden></div>
    <div id="netBadge" hidden>ออฟไลน์ · ใช้แผนที่ที่เก็บไว้</div>
    <div id="chartWrap" hidden><svg id="chartSvg"><g id="vp"></g></svg><div class="chz"><button id="chZin" title="ซูมเข้า">+</button><button id="chZout" title="ซูมออก">−</button><button id="chFit" title="พอดีจอ">⤢</button></div><div id="chartEmpty" class="empty" hidden>ยังไม่มีบุคคลหรือจุดในคดีนี้ กด "+ เพิ่มโหนด" เพื่อเริ่มสร้างแผนผัง</div></div>
    <div id="sketchWrap" hidden><svg id="skSvg"><g id="skvp"></g></svg><div class="chz"><button id="skZin" title="ซูมเข้า">+</button><button id="skZout" title="ซูมออก">−</button><button id="skFit" title="พอดีจอ">⤢</button></div><div id="skEmpty" class="empty" hidden>ยังไม่มีผังเกิดเหตุ กด "+ สร้างผังเกิดเหตุ" ในแผงด้านข้าง</div></div>
@@ -948,6 +963,7 @@ body.printing #map{width:680px!important;height:460px!important}
 </script>
 <script>
 {
+const SRC0='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const KEY='incident-case-v2',OLD='incident-map-v1';
 const ROLES={
  scene:['จุดเกิดเหตุ','#d62828','<rect x="14.6" y="9.5" width="2.8" height="8" rx="1.2"/><circle cx="16" cy="21" r="1.6"/>'],
@@ -961,12 +977,13 @@ const ROLES={
  cell:['เสาสัญญาณ (CDR)','#0ca678','<path d="M16 10l-4.6 12.5h2.3l.9-2.7h2.8l.9 2.7h2.3zM15.2 17.6l.8-2.6.8 2.6z"/><path d="M11.2 10.3a6.5 6.5 0 0 0 0 7.4M20.8 10.3a6.5 6.5 0 0 1 0 7.4" fill="none" stroke-width="1.6"/>'],
  other:['อื่น ๆ','#6c757d','<circle cx="16" cy="16" r="3.2"/>']
 };
-const RK={escape:['เส้นทางหลบหนี','#e8590c',null],travel:['เส้นทางเดินทาง','#1c64f2','9 7'],other:['เส้นทางอื่น','#495057','2 8']};
-const CAMST={none:['ยังไม่ติดต่อ','#868e96'],asked:['ขอภาพแล้ว รอ','#e67700'],got:['ได้ภาพแล้ว','#2b8a3e'],nofoot:['ไม่มีภาพ / กล้องเสีย','#d62828']};
+const RK={escape:['เส้นทางหลบหนี','#e8590c',null],travel:['เส้นทางเดินทาง','#1c64f2','9 7'],possible:['เส้นทางที่เป็นไปได้','#f59f00','1 9'],other:['เส้นทางอื่น','#495057','2 8']};
+const CAMST={none:['ยังไม่ตรวจ / ยังไม่ติดต่อ','#868e96'],asked:['ขอภาพแล้ว รอ','#e67700'],got:['ได้ภาพแล้ว','#2b8a3e'],nofoot:['ไม่มีภาพ / กล้องเสีย','#d62828']};
 const SUS={sus:['ผู้ต้องสงสัย','#e8590c'],wanted:['ออกหมายจับ','#d62828'],caught:['จับกุมแล้ว','#2b8a3e'],clear:['พ้นข้อสงสัย','#868e96']};
 const DIRS=['เหนือ','ตะวันออกเฉียงเหนือ','ตะวันออก','ตะวันออกเฉียงใต้','ใต้','ตะวันตกเฉียงใต้','ตะวันตก','ตะวันตกเฉียงเหนือ'];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cmpS=(a,b)=>{a=a||'~~';b=b||'~~';return a<b?-1:a>b?1:0};
 const pad=n=>String(n).padStart(2,'0');
 const toLocal=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const localNow=()=>toLocal(new Date());
@@ -988,24 +1005,25 @@ const newCase=(name='คดีใหม่')=>({id:uid(),name,caseNo:'',summary:
 function load(){
  try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&Array.isArray(j.cases))db=Object.assign(db,j)}catch(e){}
  if(!db.cases.length){try{const old=JSON.parse(localStorage.getItem(OLD)||'[]');if(Array.isArray(old)&&old.length){const c=newCase('ข้อมูลจากเวอร์ชันก่อน');c.points=old.filter(o=>typeof o.lat==='number').map(o=>({id:String(o.id||uid()),role:'scene',title:o.title||o.type||'',time:o.time||'',lat:o.lat,lng:o.lng,address:o.address||'',landmark:o.landmark||'',desc:[o.type,o.detail].filter(Boolean).join(' : '),photos:o.photos||[],reporter:o.reporter||'',phone:o.phone||'',note:[o.caseNo&&('เลขคดี '+o.caseNo),o.note].filter(Boolean).join(' / ')}));db.cases.push(c)}}catch(e){}}
+ try{const el=document.getElementById('preCase');if(el){const pc=JSON.parse(el.textContent).case;const i=db.cases.findIndex(x=>x.id===pc.id);if(i<0||db.cases[i]._pre!==pc._pre){db.cases=db.cases.filter(x=>x.id!==pc.id&&(x.points.length||x.routes.length||x.suspects.length));db.cases.push(pc);db.priv=true}db.current=pc.id}}catch(e){}
  if(!db.cases.length)db.cases.push(newCase());
  db.cases.forEach(fix);
  if(!db.cases.find(c=>c.id===db.current))db.current=db.cases[0].id;
 }
-function fix(c){c.points=c.points||[];c.routes=c.routes||[];c.suspects=c.suspects||[];c.radii=c.radii||'100,250,500';c.log=Array.isArray(c.log)?c.log:[];c.off=c.off||{};c.points.forEach(p=>{p.photos=p.photos||[];p.suspectIds=p.suspectIds||[];p.custody=p.custody||[]});c.suspects.forEach(s=>s.photos=s.photos||[]);return c}
+function fix(c){c.points=c.points||[];c.routes=c.routes||[];c.suspects=c.suspects||[];c.radii=c.radii||'100,250,500';c.log=Array.isArray(c.log)?c.log:[];c.off=c.off||{};c.points.forEach(p=>{p.photos=p.photos||[];p.suspectIds=p.suspectIds||[];p.custody=p.custody||[]});c.suspects.forEach(s=>s.photos=s.photos||[]);return v6fix(c)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){toast('บันทึกไม่สำเร็จ: พื้นที่เก็บข้อมูลในเบราว์เซอร์เต็ม ลองลบรูปบางรูป');return false}};
 const C=()=>db.cases.find(c=>c.id===db.current);
-const scene=()=>C().points.filter(p=>p.role==='scene').sort((a,b)=>(a.time||'~').localeCompare(b.time||'~'))[0];
+const scene=()=>C().points.filter(p=>p.role==='scene').sort((a,b)=>cmpS(a.time,b.time))[0];
 const susCode=s=>'บุคคล '+String.fromCharCode(65+Math.max(0,C().suspects.indexOf(s)));
 const susName=(s,priv)=>priv?susCode(s)+(s.alias?` "${s.alias}"`:''):(s.name||s.alias||susCode(s));
-function items(){const c=C();return [...c.points.map(p=>({k:'p',t:p.time||'',o:p})),...c.routes.map(r=>({k:'r',t:r.tStart||'',o:r}))].sort((a,b)=>(a.t||'~').localeCompare(b.t||'~'))}
+function items(){const c=C();return [...c.points.map(p=>({k:'p',t:p.time||'',o:p})),...c.routes.map(r=>({k:'r',t:r.tStart||'',o:r}))].sort((a,b)=>cmpS(a.t,b.t))}
 const ordOf=id=>items().findIndex(x=>x.o.id===id)+1;
 const pathLen=pts=>{let d=0;for(let i=1;i<pts.length;i++)d+=map.distance(pts[i-1],pts[i]);return d};
 
 /* ---------- change log ---------- */
-const LISTN={points:'จุด',routes:'เส้นทาง',suspects:'บุคคล'};
+const LISTN={points:'จุด',routes:'เส้นทาง',suspects:'บุคคล',loot:'รายการทรัพย์',tasks:'งาน'};
 function logIt(a,w,c){c=c||C();c.log=Array.isArray(c.log)?c.log:[];c.log.unshift({t:new Date().toISOString(),u:db.user||'',a,w:String(w||'').slice(0,200)});if(c.log.length>1500)c.log.length=1500}
-const itemName=(list,o)=>list==='points'?((ROLES[o.role]||ROLES.other)[0]+' "'+(o.title||'')+'"'):list==='routes'?('"'+(o.title||(RK[o.kind]||RK.other)[0])+'"'):('"'+(o.name||o.alias||'ไม่ระบุชื่อ')+'"');
+const itemName=(list,o)=>list==='points'?((ROLES[o.role]||ROLES.other)[0]+' "'+(o.title||'')+'"'):list==='routes'?('"'+(o.title||(RK[o.kind]||RK.other)[0])+'"'):('"'+(o.name||o.alias||o.title||'ไม่ระบุชื่อ')+'"');
 function logHtml(n){const l=(C().log||[]).slice(0,n||80);return l.length?`<div class="loglist">${l.map(x=>`<div><span class="mut">${esc(fmtTime(toLocal(new Date(x.t))))}${x.u?' · '+esc(x.u):''}</span><br><b>${esc(x.a)}</b> ${esc(x.w)}</div>`).join('')}</div>`:'<p class="mut">ยังไม่มีประวัติ</p>'}
 function exportLogCsv(){const q=x=>`"${String(x??'').replace(/"/g,'""')}"`;const rows=[['วันเวลา','ผู้บันทึก','การกระทำ','รายการ'].map(q).join(',')].concat((C().log||[]).map(x=>[fmtTime(toLocal(new Date(x.t))),x.u,x.a,x.w].map(q).join(',')));download(fname('log.csv'),'﻿'+rows.join('\r\n'),'text/csv')}
 
@@ -1092,19 +1110,159 @@ window.addEventListener('online',()=>{netBadge();updOff()});window.addEventListe
 /* ---------- official case-file map ---------- */
 const OFF=[['agency','หน่วยงาน','เช่น กองบังคับการตำรวจนครบาล 5'],['station','สถานีตำรวจ','เช่น สน.ตัวอย่าง'],['charge','ข้อหา','เช่น ชิงทรัพย์โดยใช้อาวุธปืน'],['complainant','ผู้กล่าวหา / ผู้เสียหาย',''],['accused','ผู้ต้องหา',''],['when','วันเวลาเกิดเหตุ','เช่น 28 พ.ย. 2569 เวลาประมาณ 21.40 น.'],['place','สถานที่เกิดเหตุ',''],['maker','ผู้ทำแผนที่ (ยศ ชื่อ)',''],['makerPos','ตำแหน่ง','เช่น พนักงานสอบสวน (สบ2)'],['investigator','พนักงานสอบสวนผู้รับผิดชอบ (ยศ ชื่อ)','']];
 function offFields(){const o=C().off||{};return `<details class="sec"><summary style="cursor:pointer;font-weight:700;padding:8px 0">ข้อมูลหัวกระดาษแผนที่ประกอบสำนวน</summary>${OFF.map(([k,t,ph])=>`<label for="off_${k}">${t}</label><input class="f" id="off_${k}" data-off="${k}" value="${esc(o[k]||'')}" placeholder="${esc(ph)}">`).join('')}<p class="mut">ถ้าต้องการชื่อจริงในสำนวน ให้เอาติ๊ก "ซ่อนข้อมูลส่วนตัว" ออกก่อนพิมพ์</p></details>`}
-function buildOfficial(){const c=C(),o=c.off||{},priv=db.priv,it=items(),sc=scene(),today=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+function buildOfficial(){if(scrubT!=null)closeScrub();const c=C(),o=c.off||{},priv=db.priv,it=items(),sc=scene(),today=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
  const sign=`<div class="sign"><div>(ลงชื่อ).......................................................ผู้ทำแผนที่<br>( ${esc(o.maker||'.......................................................')} )<br>ตำแหน่ง ${esc(o.makerPos||'.......................................')}<br>วันที่ ${esc(today)}</div><div>(ลงชื่อ).......................................................พนักงานสอบสวน<br>( ${esc(o.investigator||'.......................................................')} )</div></div>`;
  const head=(t)=>`<div class="ohead"><div class="ot1">${t}</div><div>ประกอบสำนวนการสอบสวน${c.caseNo?' คดีอาญาที่ '+esc(c.caseNo):''}</div><div>${esc([o.station,o.agency].filter(Boolean).join(' '))}</div></div>`;
  $('#reportTop').innerHTML=head('แผนที่สังเขปแสดงสถานที่เกิดเหตุ')+`<table class="ometa">${[['ข้อหา',o.charge],['ผู้กล่าวหา / ผู้เสียหาย',o.complainant],['ผู้ต้องหา',o.accused],['วันเวลาเกิดเหตุ',o.when||(sc&&sc.time?fmtTime(sc.time):'')],['สถานที่เกิดเหตุ',o.place||(sc&&sc.address)||'']].map(([a,b])=>`<tr><th>${a}</th><td>${esc(b||'-')}</td></tr>`).join('')}</table>`;
  $('#report').innerHTML=`<div class="mut" style="margin:4px 0 8px">ทิศเหนืออยู่ด้านบนของแผนที่ · มาตราส่วนตามแถบมาตราส่วนมุมซ้ายล่างของแผนที่</div>
- <h3>คำอธิบายสัญลักษณ์และตำแหน่ง</h3><table><tr><th>ลำดับ</th><th>สัญลักษณ์</th><th>รายการ</th><th>วันเวลา</th><th>ห่างจากจุดเกิดเหตุ</th></tr>${it.map((x,i)=>{if(x.k==='p'){const p=x.o,r=ROLES[p.role]||ROLES.other,d=sc&&sc.id!==p.id?map.distance([sc.lat,sc.lng],[p.lat,p.lng]):null;return `<tr><td>${i+1}</td><td><span class="odot" style="background:${r[1]}"></span>${r[0]}</td><td><b>${esc(p.title)}</b>${p.evNo?' ('+esc(p.evNo)+')':''}<br>${esc(p.address||`${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`)}</td><td>${esc(fmtTime(p.time))}</td><td>${d!=null?fmtDist(d):(sc&&sc.id===p.id?'จุดเกิดเหตุ':'-')}</td></tr>`}const r=x.o,k=RK[r.kind]||RK.other,s=routeStats(r);return `<tr><td>${i+1}</td><td><span class="odot" style="background:${k[1]};border-radius:2px;height:4px;margin-bottom:3px"></span>${k[0]}</td><td><b>${esc(r.title)}</b><br>ระยะทาง ${fmtDist(s.len)}</td><td>${esc(fmtTime(r.tStart))}</td><td>-</td></tr>`}).join('')}</table>
+ <h3>คำอธิบายสัญลักษณ์และตำแหน่ง</h3><table><tr><th>ลำดับ</th><th>สัญลักษณ์</th><th>รายการ</th><th>วันเวลา</th><th>ห่างจากจุดเกิดเหตุ</th></tr>${it.map((x,i)=>{if(x.k==='p'){const p=x.o,r=ROLES[p.role]||ROLES.other,d=sc&&sc.id!==p.id?map.distance([sc.lat,sc.lng],[p.lat,p.lng]):null;return `<tr><td>${i+1}</td><td><span class="odot" style="background:${r[1]}"></span>${r[0]}</td><td><b>${esc(p.title)}</b>${p.evNo?' ('+esc(p.evNo)+')':''}${certList(p).length?' ('+certText(p)+')':''}<br>${esc(p.address||`${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`)}</td><td>${esc(fmtTime(p.time))}</td><td>${d!=null?fmtDist(d):(sc&&sc.id===p.id?'จุดเกิดเหตุ':'-')}</td></tr>`}const r=x.o,k=RK[r.kind]||RK.other,s=routeStats(r);return `<tr><td>${i+1}</td><td><span class="odot" style="background:${k[1]};border-radius:2px;height:4px;margin-bottom:3px"></span>${k[0]}</td><td><b>${esc(r.title)}</b><br>ระยะทาง ${fmtDist(s.len)}</td><td>${esc(fmtTime(r.tStart))}</td><td>-</td></tr>`}).join('')}</table>
  ${c.points.filter(p=>p.custody&&p.custody.length).map(p=>`<h3>ห่วงโซ่การครอบครอง: ${esc(p.title)}${p.evNo?' ('+esc(p.evNo)+')':''}</h3>${custodyTable(p)}`).join('')}
+ ${lootTable(priv)}
  ${sign}
  ${sketches().filter(k=>k.items.length).map(k=>{const ev=k.items.filter(x=>x.num).sort((a,b)=>(parseInt(a.num)||0)-(parseInt(b.num)||0));return `<div class="pbreak">${head('แผนผังสถานที่เกิดเหตุ: '+esc(k.name))}<div class="repchart">${sketchSvgString(k,680)}</div>${ev.length?`<table><tr><th>หมายเลข</th><th>หลักฐาน / รายการ</th></tr>${ev.map(x=>`<tr><td>${esc(x.num)}</td><td>${esc(x.label||(SK[x.k]||SK.other)[0])}</td></tr>`).join('')}</table>`:''}${sign}</div>`}).join('')}`}
 function printOfficial(){buildOfficial();map.closePopup();document.body.classList.add('printing','official');map.invalidateSize();fitAll();toast('กำลังเตรียมแผนที่ประกอบสำนวน…');setTimeout(()=>window.print(),1500)}
 
+/* ---------- v6: certainty tags ---------- */
+const CERT={ok:['ยืนยันแล้ว','#2b8a3e'],est:['ค่าประมาณ','#e67700'],asm:['สมมุติ','#868e96']};
+const certOf=(o,k)=>o&&CERT[o[k]]?o[k]:'ok';
+const certWorst=p=>{const a=certOf(p,'certLoc'),b=certOf(p,'certTime');return a==='asm'||b==='asm'?'asm':(a==='est'||b==='est'?'est':'')};
+function certList(p){const o=[];const a=certOf(p,'certLoc'),b=certOf(p,'certTime');if(a!=='ok')o.push(['พิกัด'+CERT[a][0],CERT[a][1]]);if(b!=='ok')o.push(['เวลา'+CERT[b][0],CERT[b][1]]);if(p&&p.pts&&certOf(p,'cert')!=='ok')o.push(['เส้นทาง'+CERT[p.cert][0],CERT[p.cert][1]]);return o}
+const certChips=p=>certList(p).map(([t,c])=>`<span class="ochip" style="--c:${c}">${t}</span>`).join(' ');
+const certText=p=>certList(p).map(x=>x[0]).join(', ');
+function certRadios(name,val,label){val=CERT[val]?val:'ok';return `<label>${label}</label><div class="opts">${Object.entries(CERT).map(([k,[n,col]])=>`<label style="--c:${col}"><input type="radio" name="${name}" value="${k}" ${val===k?'checked':''}>${n}</label>`).join('')}</div>`}
+function renderCertSec(){const e=editing;$('#certSec').innerHTML=`<div class="certbox">${certRadios('cLoc',e.certLoc,'ความแน่นอนของพิกัด')}${certRadios('cTime',e.certTime,'ความแน่นอนของเวลา')}</div>`}
+const radioVal=n=>{const x=$(`[name=${n}]:checked`);return x?x.value:'ok'};
+
+/* ---------- v6: cell-site coverage ---------- */
+const CELL_DEF=2000;
+const cellOf=p=>Object.assign({range:CELL_DEF,az:'',bw:120},p.cell||{});
+function covPoly(p){const k=cellOf(p),r=+k.range||CELL_DEF;if(k.az===''||k.az==null)return null;const a=+k.az,bw=Math.min(360,+k.bw||120),pts=[[p.lat,p.lng]];for(let i=0;i<=24;i++)pts.push(dest(p.lat,p.lng,a-bw/2+bw*i/24,r));return pts}
+function inCov(cell,q){const k=cellOf(cell),r=+k.range||CELL_DEF,d=map.distance([cell.lat,cell.lng],[q.lat,q.lng]);if(d>r)return {in:false,d};if(k.az===''||k.az==null)return {in:true,d};const y=(q.lat-cell.lat)*110540,x=(q.lng-cell.lng)*111320*Math.cos(cell.lat*Math.PI/180);let b=Math.atan2(x,y)*180/Math.PI;let diff=Math.abs(((b-(+k.az))%360+540)%360-180);return {in:diff<=(+k.bw||120)/2||d<30,d}}
+function drawCov(grp,p,strong){const k=cellOf(p),poly=covPoly(p),o={color:'#0ca678',weight:strong?2.5:1.5,dashArray:'6 6',fillColor:'#20c997',fillOpacity:strong?.16:.08,interactive:false};if(poly)L.polygon(poly,o).addTo(grp);else L.circle([p.lat,p.lng],Object.assign({radius:+k.range||CELL_DEF},o)).addTo(grp)}
+function cellPopupHtml(p){const c=C(),k=cellOf(p),sc=scene();const near=c.points.filter(q=>q.id!==p.id&&q.role!=='cell').map(q=>({q,r:inCov(p,q)})).filter(x=>x.r.in).sort((a,b)=>a.r.d-b.r.d);
+ let s=`<div class="mut">รัศมีครอบคลุม ${fmtDist(+k.range||CELL_DEF)}${k.az!==''&&k.az!=null?` · หันไปทาง${dirName(k.az)} (${Math.round(k.az)}°) กว้าง ${+k.bw||120}°`:' · รอบทิศ'}</div>`;
+ if(sc){const r=inCov(p,sc);s+=`<div class="mut">${r.in?'<b style="display:inline;color:#2b8a3e">จุดเกิดเหตุอยู่ในรัศมีเสานี้</b>':'<b style="display:inline;color:#d62828">จุดเกิดเหตุอยู่นอกรัศมีเสานี้</b>'} (ห่าง ${fmtDist(r.d)})</div>`}
+ const o=near.filter(x=>!sc||x.q.id!==sc.id).slice(0,5);if(o.length)s+=`<div class="mut">จุดอื่นในรัศมี: ${o.map(x=>esc(x.q.title||ROLES[x.q.role][0])).join(', ')}${near.length>o.length+(sc&&inCov(p,sc).in?1:0)?' …':''}</div>`;
+ return s+'<div class="mut" style="font-size:12px">ตำแหน่งเสาบอกได้แค่ว่าโทรศัพท์อยู่ในพื้นที่ครอบคลุม ไม่ใช่ตำแหน่งจริงของเครื่อง</div>'}
+function renderCellSec(){const e=editing,on=e.role==='cell';LCovP.clearLayers();if(!on){$('#cellSec').innerHTML='';return}e.cell=cellOf(e);const k=e.cell;
+ $('#cellSec').innerHTML=`<div class="sec"><h3>พื้นที่ครอบคลุมของเสา</h3><div class="row"><div><label for="ce_r" style="margin-top:0">รัศมี (เมตร)</label><input class="f" id="ce_r" type="number" min="50" max="50000" step="50" value="${esc(k.range)}"></div><div><label for="ce_bw" style="margin-top:0">ความกว้างลำคลื่น (°)</label><input class="f" id="ce_bw" type="number" min="10" max="360" step="5" value="${esc(k.bw)}"></div></div>
+ <label for="ce_az">ทิศของเซกเตอร์ (° จากทิศเหนือ เว้นว่าง = รอบทิศ)</label><input class="f" id="ce_az" type="number" min="0" max="359" step="1" value="${esc(k.az)}" placeholder="เช่น 120">
+ <div class="mut">ในเมืองเสาหนึ่งต้นมักครอบคลุมราว 0.5–2 กม. ต่างจังหวัดอาจถึง 5–10 กม. ใช้ค่าจากผู้ให้บริการถ้ามี</div></div>`;
+ const upd=()=>{k.range=+$('#ce_r').value||CELL_DEF;k.bw=+$('#ce_bw').value||120;k.az=$('#ce_az').value===''?'':((+$('#ce_az').value%360)+360)%360;LCovP.clearLayers();drawCov(LCovP,e,true)};
+ ['#ce_r','#ce_bw','#ce_az'].forEach(id=>$(id).oninput=upd);upd()}
+
+/* ---------- v6: time scrubber ---------- */
+let scrubT=null,scrubPlay=null;
+const evTimes=()=>[...new Set(items().map(x=>x.t).filter(Boolean))].sort();
+const tMin=t=>{const d=D(t);return d?Math.round(d.getTime()/60000):0};
+const fromMin=m=>toLocal(new Date(m*60000));
+function scrubHide(t){return scrubT!=null&&t&&t>scrubT}
+function partialPts(r){if(scrubT==null||!r.tStart||!r.tEnd||scrubT>=r.tEnd)return r.pts;const a=tMin(r.tStart),b=tMin(r.tEnd),f=Math.max(0,Math.min(1,(tMin(scrubT)-a)/Math.max(1,b-a)));const tot=pathLen(r.pts)*f;let acc=0;const out=[r.pts[0]];for(let i=1;i<r.pts.length;i++){const d=map.distance(r.pts[i-1],r.pts[i]);if(acc+d>=tot){const g=d?(tot-acc)/d:0;out.push([r.pts[i-1][0]+(r.pts[i][0]-r.pts[i-1][0])*g,r.pts[i-1][1]+(r.pts[i][1]-r.pts[i-1][1])*g]);break}acc+=d;out.push(r.pts[i])}return out}
+function openScrub(){const ts=evTimes();if(!ts.length)return toast('ยังไม่มีจุดหรือเส้นทางที่ระบุเวลา');scrubT=ts[0];$('#scrub').hidden=false;$('#timeBtn').classList.add('on');if(innerWidth<=760)$('#panel').classList.add('min');renderScrub();renderMap()}
+function closeScrub(){stopPlay();scrubT=null;$('#scrub').hidden=true;$('#timeBtn').classList.remove('on');renderMap()}
+function stopPlay(){if(scrubPlay){clearInterval(scrubPlay);scrubPlay=null}const b=$('#scPlay');if(b)b.textContent='▶'}
+function scrubStep(dir){const ts=evTimes();if(!ts.length)return;let i=dir>0?ts.findIndex(t=>t>scrubT):ts.map(t=>t<scrubT).lastIndexOf(true);if(i<0){if(dir>0)stopPlay();return}scrubT=ts[i];renderScrub();renderMap()}
+function renderScrub(){const ts=evTimes();if(!ts.length){closeScrub();return}const a=tMin(ts[0]),b=tMin(ts[ts.length-1]),it=items(),shown=it.filter(x=>x.t&&x.t<=scrubT),last=shown[shown.length-1];
+ $('#scrub').innerHTML=`<div class="scrow"><button class="btn sm" id="scPrev" title="เหตุการณ์ก่อนหน้า">⏮</button><button class="btn sm pri" id="scPlay" title="เล่น / หยุด">${scrubPlay?'⏸':'▶'}</button><button class="btn sm" id="scNext" title="เหตุการณ์ถัดไป">⏭</button><input type="range" id="scR" min="${a}" max="${Math.max(b,a+1)}" step="1" value="${tMin(scrubT)}" aria-label="เลื่อนเวลา"><button class="btn sm" id="scX" title="ปิด">✕</button></div>
+ <div class="scticks">${ts.map(t=>`<i style="left:${b>a?((tMin(t)-a)/(b-a)*100).toFixed(2):0}%"></i>`).join('')}</div><div class="sclab"><b>${esc(fmtTime(scrubT))}</b> · แสดง ${shown.length}/${it.filter(x=>x.t).length} เหตุการณ์${last?` · ล่าสุด: ${esc(last.o.title||(last.k==='p'?ROLES[last.o.role][0]:RK[last.o.kind][0]))}`:''}</div>`;
+ $('#scPrev').onclick=()=>{stopPlay();scrubStep(-1)};$('#scNext').onclick=()=>{stopPlay();scrubStep(1)};$('#scX').onclick=closeScrub;
+ $('#scR').oninput=e=>{stopPlay();scrubT=fromMin(+e.target.value);renderScrubLabel();renderMap()};
+ $('#scPlay').onclick=()=>{if(scrubPlay){stopPlay();return}if(scrubT>=ts[ts.length-1]){scrubT=ts[0];renderScrub();renderMap()}scrubPlay=setInterval(()=>scrubStep(1),1100);$('#scPlay').textContent='⏸'}}
+function renderScrubLabel(){const it=items(),shown=it.filter(x=>x.t&&x.t<=scrubT),last=shown[shown.length-1];$('#scrub .sclab').innerHTML=`<b>${esc(fmtTime(scrubT))}</b> · แสดง ${shown.length}/${it.filter(x=>x.t).length} เหตุการณ์${last?` · ล่าสุด: ${esc(last.o.title||(last.k==='p'?ROLES[last.o.role][0]:RK[last.o.kind][0]))}`:''}`}
+
+/* ---------- v6: camera follow-up planning ---------- */
+function distToRoute(q,pts){const lat0=q.lat,f=111320*Math.cos(lat0*Math.PI/180),P=a=>L.point(a[1]*f,a[0]*110540),x=P([q.lat,q.lng]);let m=Infinity;for(let i=1;i<pts.length;i++)m=Math.min(m,L.LineUtil.pointToSegmentDistance(x,P(pts[i-1]),P(pts[i])));if(pts.length===1)m=x.distanceTo(P(pts[0]));return m}
+function camPlanHtml(){const c=C(),cams=c.points.filter(p=>p.role==='cctv'),rts=c.routes.filter(r=>(r.kind==='escape'||r.kind==='possible')&&r.pts.length>1);
+ const todo=cams.filter(p=>['none','asked'].includes((p.cam&&p.cam.status)||'none'));
+ let h=`<p class="mut" style="margin:2px 0 8px">วาดเส้นทาง "ที่เป็นไปได้" แล้วปักจุดกล้องที่เห็นตามทาง (สถานะ "ยังไม่ตรวจ") จุดกล้องที่ยังไม่ตรวจจะมีวงประสีส้มบนแผนที่</p><div class="acts" style="margin:0 0 10px"><button class="btn sm" id="addTodoCam">+ ปักจุดกล้องที่ต้องไปตรวจ</button><button class="btn sm" id="addPossible">+ วาดเส้นทางที่เป็นไปได้</button></div>`;
+ rts.forEach(r=>{const k=RK[r.kind],near=cams.map(p=>({p,d:distToRoute(p,r.pts)})).filter(x=>x.d<=150).sort((a,b)=>a.d-b.d);
+  h+=`<div class="plan"><div><span class="ochip" style="--c:${k[1]}">${k[0]}</span> <b>${esc(r.title||k[0])}</b></div>${near.length?near.map(({p,d})=>{const st=CAMST[(p.cam&&p.cam.status)||'none'];return `<div class="srow" data-p="${esc(p.id)}"><span>${esc(p.title||'กล้อง')}</span><small>ห่างเส้นทาง ${fmtDist(d)}</small><span class="ochip" style="--c:${st[1]}">${st[0]}</span></div>`}).join(''):'<div class="mut">ยังไม่มีกล้องในระยะ 150 ม. จากเส้นทางนี้</div>'}</div>`});
+ if(todo.length)h+=`<div class="mut" style="margin-top:8px"><b style="display:inline">กล้องที่ยังต้องตาม ${todo.length} ตัว:</b> ${todo.map(p=>esc(p.title||'กล้อง')).join(', ')}</div>`;
+ return h}
+
+/* ---------- v6: stolen property ---------- */
+const LOOT={missing:['ยังไม่พบ','#d62828'],found:['พบแล้ว / ยึดได้','#1864ab'],sold:['ถูกขายต่อ / จำนำ','#e67700'],back:['คืนผู้เสียหายแล้ว','#2b8a3e']};
+const baht=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
+let lootEdit=null,taskEdit=null;
+function ptOpts(sel,filter){return `<option value="">— ไม่ผูกกับจุด —</option>`+C().points.filter(filter||(()=>true)).map(p=>`<option value="${esc(p.id)}" ${sel===p.id?'selected':''}>${esc((p.title||ROLES[p.role][0]).slice(0,60))}</option>`).join('')}
+function renderLoot(){const c=C(),L2=c.loot,tot=L2.reduce((s,x)=>s+(+x.value||0),0),back=L2.filter(x=>x.status==='back'||x.status==='found').reduce((s,x)=>s+(+x.value||0),0);
+ if(lootEdit)return renderLootForm();
+ $('#pane').innerHTML=tabs()+`<div class="pbody"><div class="stats"><div><b>${L2.length}</b><span>รายการ</span></div><div><b>${baht(tot).replace(' บาท','')}</b><span>มูลค่ารวม (บาท)</span></div><div><b>${baht(back).replace(' บาท','')}</b><span>พบ / ได้คืน (บาท)</span></div></div>
+ <div class="acts" style="margin:0 0 12px"><button class="btn sm pri" id="addLoot">+ เพิ่มทรัพย์ที่ถูกลัก</button></div>
+ ${L2.map(x=>{const st=LOOT[x.status]||LOOT.missing,p=c.points.find(q=>q.id===x.pointId);return `<div class="card" data-loot="${esc(x.id)}">${x.photos&&x.photos[0]?`<img class="av" src="${esc(x.photos[0])}" alt="">`:`<span class="av" style="color:${st[1]}">฿</span>`}<div><b>${esc(x.name||'ทรัพย์')}</b><small>${x.qty?esc(x.qty)+' '+esc(x.unit||'')+' · ':''}${x.value?baht(x.value):'ไม่ระบุมูลค่า'}</small>${p||x.where?`<small>${esc([x.where,p&&('จุด: '+(p.title||''))].filter(Boolean).join(' · '))}</small>`:''}<span class="ochip" style="--c:${st[1]}">${st[0]}</span></div></div>`}).join('')||'<div class="empty">ยังไม่มีรายการทรัพย์ กด "+ เพิ่มทรัพย์ที่ถูกลัก"</div>'}
+ <p class="mut">ผูกแต่ละรายการกับจุดบนแผนที่ (เช่น ร้านรับซื้อของเก่า โรงรับจำนำ จุดที่ยึดได้) แล้วจะเห็นในป้ายของจุดนั้น และในรายงานสรุปคดี</p></div>`;
+ $('#addLoot').onclick=()=>{lootEdit={id:uid(),name:'',qty:'',unit:'',value:'',status:'missing',pointId:'',where:'',note:'',photos:[],_new:true};renderLoot()};
+ $$('[data-loot]').forEach(el=>el.onclick=()=>{lootEdit=JSON.parse(JSON.stringify(c.loot.find(x=>x.id===el.dataset.loot)));renderLoot()})}
+function renderLootForm(){const e=lootEdit;
+ $('#pane').innerHTML=top(e._new?'เพิ่มทรัพย์ที่ถูกลัก':'แก้ไขรายการทรัพย์')+`<div class="pbody"><form id="lfrm2">
+ <label for="lo_n">ชื่อทรัพย์ / รายละเอียดสั้น</label><input class="f" id="lo_n" value="${esc(e.name)}" placeholder="เช่น พระพุทธรูปทองเหลือง หน้าตัก 9 นิ้ว">
+ <div class="row"><div><label for="lo_q">จำนวน</label><input class="f" id="lo_q" value="${esc(e.qty)}" inputmode="decimal"></div><div><label for="lo_u">หน่วย</label><input class="f" id="lo_u" value="${esc(e.unit)}" placeholder="องค์ / เส้น / เครื่อง"></div></div>
+ <label for="lo_v">มูลค่ารวม (บาท)</label><input class="f" id="lo_v" type="number" min="0" step="any" value="${esc(e.value)}">
+ <label>สถานะ</label><div class="opts">${Object.entries(LOOT).map(([k,[n,col]])=>`<label style="--c:${col}"><input type="radio" name="lost" value="${k}" ${e.status===k?'checked':''}>${n}</label>`).join('')}</div>
+ <label for="lo_p">จุดที่พบ / ขายต่อ บนแผนที่</label><select class="f" id="lo_p">${ptOpts(e.pointId)}</select>
+ <label for="lo_w">สถานที่พบ / ผู้รับซื้อ</label><input class="f" id="lo_w" value="${esc(e.where)}" placeholder="เช่น ร้านรับซื้อของเก่า ... วันที่ ...">
+ <label for="lo_note">ตำหนิ / หมายเหตุ</label><textarea class="f" id="lo_note" style="min-height:56px">${esc(e.note)}</textarea>
+ <label>รูปถ่าย</label><input type="file" id="lo_ph" accept="image/*" multiple><div class="photos" id="photos"></div>
+ <div class="acts"><button class="btn pri" type="submit">บันทึก</button><button class="btn" type="button" id="cancel">ยกเลิก</button>${e._new?'':'<button class="btn danger" type="button" id="del">ลบรายการ</button>'}</div>
+ <div id="delOk" hidden class="hint" style="margin-top:10px">ยืนยันลบรายการนี้? <button class="btn sm danger" type="button" id="delYes">ลบเลย</button> <button class="btn sm" type="button" id="delNo">ไม่ลบ</button></div></form></div>`;
+ const ph=()=>{$('#photos').innerHTML=e.photos.map((p,i)=>`<div><img src="${esc(p)}" alt="รูปที่ ${i+1}"><button type="button" data-lrm="${i}" title="ลบรูป">×</button></div>`).join('');$$('[data-lrm]').forEach(b=>b.onclick=()=>{e.photos.splice(+b.dataset.lrm,1);ph()})};ph();
+ $('#lo_ph').onchange=async ev=>{for(const f of ev.target.files){try{e.photos.push(await shrink(f))}catch(x){toast('อ่านรูปไม่ได้')}}ev.target.value='';ph()};
+ const done=()=>{lootEdit=null;renderMap();renderPanel()};$('#back').onclick=done;$('#cancel').onclick=done;
+ $('#lfrm2').onsubmit=ev=>{ev.preventDefault();const v=id=>$('#'+id).value.trim();const x={id:e.id,name:v('lo_n'),qty:v('lo_q'),unit:v('lo_u'),value:v('lo_v'),status:radioVal('lost')==='ok'?'missing':radioVal('lost'),pointId:$('#lo_p').value,where:v('lo_w'),note:v('lo_note'),photos:e.photos};if(!commit('loot',x))return;toast('บันทึกแล้ว');done()};
+ if(!e._new){$('#del').onclick=()=>$('#delOk').hidden=false;$('#delNo').onclick=()=>$('#delOk').hidden=true;$('#delYes').onclick=()=>{const c=C();c.loot=c.loot.filter(x=>x.id!==e.id);logIt('ลบรายการทรัพย์',e.name||'',c);save();toast('ลบแล้ว');done()}}}
+function lootTable(priv){const c=C();if(!c.loot.length)return '';const tot=c.loot.reduce((s,x)=>s+(+x.value||0),0);return `<h3>รายการทรัพย์ที่ถูกลัก</h3><table><tr><th>#</th><th>รายการ</th><th>จำนวน</th><th>มูลค่า</th><th>สถานะ / ที่พบ</th></tr>${c.loot.map((x,i)=>{const p=c.points.find(q=>q.id===x.pointId);return `<tr><td>${i+1}</td><td>${esc(x.name)}${x.note?'<br>'+esc(x.note):''}</td><td>${esc((x.qty||'')+' '+(x.unit||''))}</td><td>${x.value?baht(x.value):'-'}</td><td>${(LOOT[x.status]||LOOT.missing)[0]}${x.where||p?'<br>'+esc([x.where,p&&p.title].filter(Boolean).join(' · ')):''}</td></tr>`}).join('')}<tr><th colspan="3">รวม</th><th>${baht(tot)}</th><th></th></tr></table>`}
+const lootAt=p=>(C().loot||[]).filter(x=>x.pointId===p.id);
+
+/* ---------- v6: follow-up tasks ---------- */
+const TK={summons:'หมายเรียก',warrant:'หมายจับ / หมายค้น',cctv:'ขอภาพกล้อง',forensic:'ส่งตรวจพิสูจน์',interview:'สอบปากคำ',records:'ขอข้อมูล (CDR / ธนาคาร)',other:'อื่น ๆ'};
+const todayStr=()=>localNow().slice(0,10);
+function taskSuggest(){const c=C(),have=new Set([...c.tasks.map(t=>t.key).filter(Boolean),...(c.taskSkip||[])]),add=[];
+ c.points.filter(p=>p.role==='cctv'&&((p.cam&&p.cam.status)||'none')!=='got'&&((p.cam&&p.cam.status)||'none')!=='nofoot').forEach(p=>add.push({key:'cam:'+p.id,kind:'cctv',title:'ขอภาพกล้อง: '+(p.title||'กล้อง CCTV'),pointId:p.id}));
+ c.points.filter(p=>p.role==='evidence'&&!(p.custody||[]).some(x=>/ส่งตรวจ/.test(x.act||''))).forEach(p=>add.push({key:'ev:'+p.id,kind:'forensic',title:'ส่งตรวจพิสูจน์: '+(p.title||'หลักฐาน'),pointId:p.id}));
+ c.points.filter(p=>p.role==='witness').forEach(p=>add.push({key:'wit:'+p.id,kind:'interview',title:'สอบปากคำพยาน: '+(p.title||'พยาน'),pointId:p.id}));
+ c.suspects.filter(s=>s.status==='sus').forEach(s=>add.push({key:'sus:'+s.id,kind:'summons',title:'ออกหมายเรียก / ตรวจสอบ: '+susName(s,true)}));
+ c.suspects.filter(s=>s.status==='wanted').forEach(s=>add.push({key:'war:'+s.id,kind:'warrant',title:'ติดตามจับกุมตามหมายจับ: '+susName(s,true)}));
+ c.points.filter(p=>p.role==='cell').slice(0,1).forEach(p=>add.push({key:'cdr',kind:'records',title:'ขอข้อมูล CDR / ตำแหน่งเสาจากผู้ให้บริการ'}));
+ const n=add.filter(t=>!have.has(t.key));n.forEach(t=>c.tasks.push(Object.assign({id:uid(),owner:'',due:'',done:false,note:''},t)));if(n.length){logIt('เพิ่มงานจากข้อมูลคดี',n.length+' งาน',c);save()}return n.length}
+function renderTasks(){if(taskEdit)return renderTaskForm();const c=C(),T=c.tasks,td=todayStr(),open=T.filter(t=>!t.done).sort((a,b)=>cmpS(a.due,b.due)),dn=T.filter(t=>t.done),late=open.filter(t=>t.due&&t.due<td).length;
+ const row=t=>{const p=c.points.find(q=>q.id===t.pointId);return `<div class="task${t.done?' done':''}${!t.done&&t.due&&t.due<td?' late':''}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.done?'checked':''} aria-label="ทำแล้ว"><div data-tedit="${esc(t.id)}"><b>${esc(t.title||'งาน')}</b><small>${TK[t.kind]||TK.other}${t.owner?' · '+esc(t.owner):''}${t.due?' · กำหนด '+esc(new Date(t.due+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})):''}${!t.done&&t.due&&t.due<td?' · <span style="color:var(--red);font-weight:700">เลยกำหนด</span>':''}${p?' · จุด: '+esc(p.title||''):''}</small>${t.note?`<small>${esc(t.note)}</small>`:''}</div></div>`};
+ $('#pane').innerHTML=tabs()+`<div class="pbody"><div class="stats"><div><b>${open.length}</b><span>ค้างอยู่</span></div><div><b style="${late?'color:var(--red)':''}">${late}</b><span>เลยกำหนด</span></div><div><b>${dn.length}</b><span>เสร็จแล้ว</span></div></div>
+ <div class="acts" style="margin:0 0 12px"><button class="btn sm pri" id="addTask">+ เพิ่มงาน</button><button class="btn sm" id="sugTask">แนะนำงานจากข้อมูลคดี</button></div>
+ ${open.map(row).join('')||'<div class="empty">ไม่มีงานค้าง</div>'}${dn.length?`<details class="sec"><summary style="cursor:pointer;font-weight:700;padding:6px 0">เสร็จแล้ว (${dn.length})</summary>${dn.map(row).join('')}</details>`:''}</div>`;
+ $('#addTask').onclick=()=>{taskEdit={id:uid(),title:'',kind:'other',owner:db.user||'',due:'',done:false,note:'',pointId:'',_new:true};renderTasks()};
+ $('#sugTask').onclick=()=>{const n=taskSuggest();toast(n?`เพิ่ม ${n} งานจากข้อมูลคดี`:'ไม่มีงานใหม่ที่จะแนะนำ');renderPanel()};
+ $$('[data-tdone]').forEach(cb=>cb.onchange=()=>{const t=c.tasks.find(x=>x.id===cb.dataset.tdone);t.done=cb.checked;t.doneAt=cb.checked?localNow():'';logIt(cb.checked?'ทำงานเสร็จ':'เปิดงานใหม่',t.title,c);save();renderPanel()});
+ $$('[data-tedit]').forEach(el=>el.onclick=()=>{taskEdit=JSON.parse(JSON.stringify(c.tasks.find(x=>x.id===el.dataset.tedit)));renderTasks()})}
+function renderTaskForm(){const e=taskEdit;
+ $('#pane').innerHTML=top(e._new?'เพิ่มงาน':'แก้ไขงาน')+`<div class="pbody"><form id="tfrm">
+ <label for="t_t">งานที่ต้องทำ</label><input class="f" id="t_t" value="${esc(e.title)}" placeholder="เช่น ออกหมายเรียกผู้รับซื้อของเก่า">
+ <label>ประเภท</label><div class="opts">${Object.entries(TK).map(([k,n])=>`<label style="--c:#1c64f2"><input type="radio" name="tk" value="${k}" ${e.kind===k?'checked':''}>${n}</label>`).join('')}</div>
+ <div class="row"><div><label for="t_o">ผู้รับผิดชอบ</label><input class="f" id="t_o" value="${esc(e.owner)}"></div><div><label for="t_d">กำหนดเสร็จ</label><input class="f" id="t_d" type="date" value="${esc(e.due)}"></div></div>
+ <label for="t_p">จุดที่เกี่ยวข้อง</label><select class="f" id="t_p">${ptOpts(e.pointId)}</select>
+ <label for="t_n">หมายเหตุ / ผลการดำเนินการ</label><textarea class="f" id="t_n" style="min-height:56px">${esc(e.note)}</textarea>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="t_done" ${e.done?'checked':''}> ทำเสร็จแล้ว</label>
+ <div class="acts"><button class="btn pri" type="submit">บันทึก</button><button class="btn" type="button" id="cancel">ยกเลิก</button>${e._new?'':'<button class="btn danger" type="button" id="del">ลบงาน</button>'}</div></form></div>`;
+ const done=()=>{taskEdit=null;renderPanel()};$('#back').onclick=done;$('#cancel').onclick=done;
+ $('#tfrm').onsubmit=ev=>{ev.preventDefault();const v=id=>$('#'+id).value.trim(),dn=$('#t_done').checked;const x={id:e.id,key:e.key||'',title:v('t_t'),kind:radioVal('tk')==='ok'?'other':radioVal('tk'),owner:v('t_o'),due:$('#t_d').value,pointId:$('#t_p').value,note:v('t_n'),done:dn,doneAt:dn?(e.doneAt||localNow()):''};if(!commit('tasks',x))return;toast('บันทึกแล้ว');done()};
+ if(!e._new)$('#del').onclick=()=>{const c=C();c.tasks=c.tasks.filter(x=>x.id!==e.id);if(e.key){c.taskSkip=c.taskSkip||[];c.taskSkip.push(e.key)}logIt('ลบงาน',e.title||'',c);save();toast('ลบแล้ว');done()}}
+function taskTable(){const c=C();if(!c.tasks.length)return '';return `<h3>รายการงานที่ต้องดำเนินการ</h3><table><tr><th>#</th><th>งาน</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th><th>สถานะ</th></tr>${c.tasks.slice().sort((a,b)=>(a.done-b.done)||cmpS(a.due,b.due)).map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.title)}<br><small>${TK[t.kind]||TK.other}${t.note?' · '+esc(t.note):''}</small></td><td>${esc(t.owner||'-')}</td><td>${t.due?esc(new Date(t.due+'T00:00').toLocaleDateString('th-TH',{dateStyle:'medium'})):'-'}</td><td>${t.done?'เสร็จแล้ว':(t.due&&t.due<todayStr()?'เลยกำหนด':'ค้างอยู่')}</td></tr>`).join('')}</table>`}
+
+/* ---------- v6: link evidence ---------- */
+function linkEv(l){if(!l||l.auto)return '';const p=l.evp&&C().points.find(q=>q.id===l.evp);return [l.ev,p&&(p.title||ROLES[p.role][0])].filter(Boolean).join(' · ')}
+function linkTable(){const ls=chartLinks(chartNodes(false)).filter(l=>!l.auto);if(!ls.length)return '';const nm={};chartNodes(db.priv).forEach(n=>nm[n.id]=n.label);const nodeName=id=>nm[id]||'-';return `<h3>ความเชื่อมโยงและหลักฐานที่ใช้ยืนยัน</h3><table><tr><th>จาก</th><th>ความสัมพันธ์</th><th>ถึง</th><th>หลักฐาน</th><th>สถานะ</th></tr>${ls.map(l=>`<tr><td>${esc(nodeName(l.a))}</td><td>${esc(l.label||'-')}</td><td>${esc(nodeName(l.b))}</td><td>${esc(linkEv(l)||'-')}</td><td>${l.style==='sus'?'ยังไม่ยืนยัน':'ยืนยันแล้ว'}</td></tr>`).join('')}</table>`}
+
+/* ---------- v6: data defaults ---------- */
+function v6fix(c){const S=v=>String(v??'');
+ c.loot=(Array.isArray(c.loot)?c.loot:[]).filter(x=>x&&typeof x==='object').map(x=>({id:S(x.id||uid()),name:S(x.name),qty:S(x.qty),unit:S(x.unit),value:S(x.value),status:LOOT[x.status]?x.status:'missing',pointId:S(x.pointId),where:S(x.where),note:S(x.note),photos:(Array.isArray(x.photos)?x.photos:[]).filter(s=>typeof s==='string'&&s.startsWith('data:image/'))}));
+ c.tasks=(Array.isArray(c.tasks)?c.tasks:[]).filter(x=>x&&typeof x==='object').map(x=>({id:S(x.id||uid()),key:S(x.key),title:S(x.title),kind:TK[x.kind]?x.kind:'other',owner:S(x.owner),due:/^\d{4}-\d\d-\d\d$/.test(x.due||'')?x.due:'',pointId:S(x.pointId),note:S(x.note),done:!!x.done,doneAt:S(x.doneAt)}));
+ c.taskSkip=(Array.isArray(c.taskSkip)?c.taskSkip:[]).filter(x=>typeof x==='string');
+ c.points.forEach(p=>{['certLoc','certTime'].forEach(k=>{if(p[k]!=null&&!CERT[p[k]])delete p[k]});if(p.cell){const k=p.cell;p.cell={range:+k.range||CELL_DEF,az:k.az===''||k.az==null||isNaN(+k.az)?'':+k.az,bw:+k.bw||120}}});
+ c.routes.forEach(r=>{if(r.cert!=null&&!CERT[r.cert])delete r.cert});
+ if(c.showCov==null)c.showCov=true;return c}
+
+let possibleNext=false;
 /* ---------- map ---------- */
-const osm=new CachedLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ck:'osm',maxZoom:19,crossOrigin:true,attribution:'&copy; OpenStreetMap'});
+const osm=new CachedLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{ck:'carto',subdomains:'abcd',maxZoom:20,crossOrigin:true,attribution:'&copy; OpenStreetMap &copy; CARTO'});
 const sat=L.layerGroup([
  new CachedLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ck:'sat',maxZoom:19,crossOrigin:true,attribution:'ภาพดาวเทียม &copy; Esri'}),
  new CachedLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{ck:'satT',maxZoom:19,crossOrigin:true,opacity:.75}),
@@ -1112,10 +1270,10 @@ const sat=L.layerGroup([
 const map=L.map('map',{layers:[osm],zoomControl:false,preferCanvas:true}).setView([13.7563,100.5018],12);
 L.control.zoom({position:'topleft'}).addTo(map);
 L.control.scale({imperial:false,position:'bottomleft'}).addTo(map);
-const LCone=L.layerGroup().addTo(map),LR=L.layerGroup().addTo(map),LS=L.layerGroup().addTo(map),LP=L.layerGroup().addTo(map),LRad=L.layerGroup().addTo(map),LD=L.layerGroup().addTo(map);
+const LCone=L.layerGroup().addTo(map),LR=L.layerGroup().addTo(map),LS=L.layerGroup().addTo(map),LP=L.layerGroup().addTo(map),LRad=L.layerGroup().addTo(map),LD=L.layerGroup().addTo(map),LCov=L.layerGroup().addTo(map),LCovP=L.layerGroup().addTo(map);
 let markers={},lines={},hlId=null,radiusFor=null,trailFor=null,mode=null,draft=[],view='tl',editing=null,redrawId=null,meMarker=null;
 
-function pinIcon(role,hl,num){const r=ROLES[role]||ROLES.other;return L.divIcon({className:'',iconSize:[32,44],iconAnchor:[16,43],popupAnchor:[0,-38],html:`<svg class="pin${hl?' hl':''}" viewBox="0 0 32 44"><path d="M16 1.5C8 1.5 1.5 7.8 1.5 15.8 1.5 26.6 16 42.5 16 42.5s14.5-15.9 14.5-26.7C30.5 7.8 24 1.5 16 1.5z" fill="${r[1]}" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="9.6" fill="#fff"/><g fill="${r[1]}" stroke="${r[1]}" stroke-width="0">${r[2]}</g>${num?`<circle cx="27" cy="5" r="7.5" fill="#14181f" stroke="#fff" stroke-width="1.5"/><text x="27" y="8.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${num}</text>`:''}</svg>`})}
+function pinIcon(role,hl,num,cert){const r=ROLES[role]||ROLES.other;return L.divIcon({className:'',iconSize:[32,44],iconAnchor:[16,43],popupAnchor:[0,-38],html:`<svg class="pin${hl?' hl':''}" viewBox="0 0 32 44"><path d="M16 1.5C8 1.5 1.5 7.8 1.5 15.8 1.5 26.6 16 42.5 16 42.5s14.5-15.9 14.5-26.7C30.5 7.8 24 1.5 16 1.5z" fill="${r[1]}" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="9.6" fill="#fff"/><g fill="${r[1]}" stroke="${r[1]}" stroke-width="0">${r[2]}</g>${num?`<circle cx="27" cy="5" r="7.5" fill="#14181f" stroke="#fff" stroke-width="1.5"/><text x="27" y="8.6" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${num}</text>`:''}${cert&&CERT[cert]?`<circle cx="5" cy="5" r="6.5" fill="${CERT[cert][1]}" stroke="#fff" stroke-width="1.5"/><text x="5" y="8.8" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${cert==='est'?'~':'?'}</text>`:''}</svg>`})}
 function arrowIcon(deg,col){return L.divIcon({className:'',iconSize:[18,18],iconAnchor:[9,9],html:`<svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(${deg.toFixed(1)}deg)"><path d="M3 3l13 6-13 6 3.5-6z" fill="${col}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>`})}
 function addArrows(pts,col,grp){for(let i=1;i<pts.length;i++){const a=map.project(pts[i-1],14),b=map.project(pts[i],14);if(a.distanceTo(b)<3)continue;const deg=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;L.marker([(pts[i-1][0]+pts[i][0])/2,(pts[i-1][1]+pts[i][1])/2],{interactive:false,keyboard:false,icon:arrowIcon(deg,col)}).addTo(grp)}}
 function dest(lat,lng,brg,m){const b=brg*Math.PI/180;return [lat+m*Math.cos(b)/111320,lng+m*Math.sin(b)/(111320*Math.cos(lat*Math.PI/180))]}
@@ -1124,15 +1282,15 @@ function cone(p,grp,strong){const k=p.cam;if(!k||k.dir===''||k.dir==null)return;
 function renderMap(){
  LP.clearLayers();LR.clearLayers();LCone.clearLayers();markers={};lines={};
  const c=C(),ord={};items().forEach((x,i)=>ord[x.o.id]=i+1);
- for(const r of c.routes){if(r.pts.length<2)continue;const k=RK[r.kind]||RK.other,dim=hlId&&hlId!==r.id;
+ for(const r0 of c.routes){if(r0.pts.length<2||scrubHide(r0.tStart))continue;const r=scrubT!=null?Object.assign({},r0,{pts:partialPts(r0)}):r0;if(r.pts.length<2)continue;const k=RK[r.kind]||RK.other,dim=hlId&&hlId!==r.id;
   L.polyline(r.pts,{color:'#fff',weight:hlId===r.id?12:9,opacity:dim?.3:.7,interactive:false}).addTo(LR);
   const line=L.polyline(r.pts,{color:k[1],weight:hlId===r.id?7:5,opacity:dim?.35:.95,dashArray:k[2]}).addTo(LR);
   if(!dim)addArrows(r.pts,k[1],LR);
   L.circleMarker(r.pts[0],{radius:6,color:k[1],weight:3,fillColor:'#fff',fillOpacity:1,interactive:false,opacity:dim?.4:1}).addTo(LR);
-  line.bindPopup(()=>routePopup(r),{maxWidth:280});lines[r.id]=line}
- for(const p of c.points){if(p.role==='cctv')cone(p,LCone,hlId===p.id);
+  line.bindPopup(()=>routePopup(r0),{maxWidth:280});lines[r.id]=line}
+ LCov.clearLayers();for(const p of c.points){if(scrubHide(p.time))continue;if(p.role==='cctv'){cone(p,LCone,hlId===p.id);if(((p.cam&&p.cam.status)||'none')==='none')L.circleMarker([p.lat,p.lng],{radius:24,color:'#e67700',weight:2.5,dashArray:'4 5',fill:false,interactive:false}).addTo(LCone)}if(p.role==='cell'&&c.showCov!==false&&!(editing&&editing.id===p.id&&view==='point'))drawCov(LCov,p,hlId===p.id);
   if(editing&&editing.id===p.id&&(view==='point'))continue;
-  const m=L.marker([p.lat,p.lng],{icon:pinIcon(p.role,hlId===p.id,ord[p.id]),opacity:hlId&&hlId!==p.id?.5:1,zIndexOffset:hlId===p.id?1000:0}).addTo(LP);
+  const m=L.marker([p.lat,p.lng],{icon:pinIcon(p.role,hlId===p.id,ord[p.id],certWorst(p)),opacity:(hlId&&hlId!==p.id)||(scrubT!=null&&!p.time)?.45:1,zIndexOffset:hlId===p.id?1000:0}).addTo(LP);
   m.bindPopup(()=>pointPopup(p,document.body.classList.contains('story')&&db.priv),{maxWidth:290,minWidth:220});
   m.on('click',()=>{if(mode==='route'||mode==='measure'){setTimeout(()=>m.closePopup(),0);draft.push([p.lat,p.lng]);drawDraft()}});
   markers[p.id]=m}
@@ -1142,9 +1300,9 @@ const photosHtml=(ph,n=9)=>ph&&ph.length?`<div class="photos">${ph.slice(0,n).ma
 function camLines(p){const k=p.cam||{};const out=[];if(k.dir!==''&&k.dir!=null)out.push(`หันไปทาง${dirName(k.dir)} (${Math.round(k.dir)}°)`);if(k.camTime){out.push(`เวลาบนกล้อง ${fmtClock(k.camTime)}`+(+k.offset?` · นาฬิกากล้อง${+k.offset>0?'เร็ว':'ช้า'} ${Math.abs(+k.offset)} นาที`:''))}const st=CAMST[k.status||'none'];out.push(`<span class="ochip" style="--c:${st[1]}">${st[0]}</span>`);return out}
 function linkedSus(p,priv){const c=C();return (p.suspectIds||[]).map(id=>c.suspects.find(s=>s.id===id)).filter(Boolean).map(s=>esc(susName(s,priv)))}
 function pointPopup(p,priv){const r=ROLES[p.role]||ROLES.other,sc=scene(),d=sc&&sc.id!==p.id?map.distance([sc.lat,sc.lng],[p.lat,p.lng]):null,sus=linkedSus(p,priv);const link=safeUrl(p.cam&&p.cam.link);
- return `<div class="pp"><span class="chip" style="--c:${r[1]}">${r[0]}</span><b>${esc(p.title||r[0])}</b><div class="mut">${esc(fmtTime(p.time))}</div>${p.role==='cctv'?`<div class="mut">${camLines(p).map(x=>x.startsWith('<span')?x:esc(x)).join('<br>')}</div>`:''}${photosHtml(p.photos,3)}${p.evNo?`<div class="mut">เลขของกลาง ${esc(p.evNo)}</div>`:''}${p.custody&&p.custody.length?`<div class="mut">ล่าสุด: ${esc(p.custody[p.custody.length-1].act)}${p.custody[p.custody.length-1].to&&!priv?' → '+esc(p.custody[p.custody.length-1].to):''}</div>`:''}${p.desc?`<p>${esc(p.desc)}</p>`:''}${sus.length?`<div class="mut">บุคคลที่เกี่ยวข้อง: ${sus.join(', ')}</div>`:''}${p.address?`<div class="mut">${esc(p.address)}</div>`:''}${d!=null?`<div class="mut">ห่างจากจุดเกิดเหตุ ${fmtDist(d)}</div>`:''}${link&&!priv?`<div><a href="${esc(link)}" target="_blank" rel="noopener">เปิดไฟล์วิดีโอ / ภาพจากกล้อง</a></div>`:''}${document.body.classList.contains('story')?'':`<div class="pact"><button class="btn sm" data-edit="${esc(p.id)}">แก้ไข</button><button class="btn sm" data-radius="${esc(p.id)}">${radiusFor===p.id?'ซ่อนรัศมี':'แสดงรัศมี'}</button><button class="btn sm" data-sat="${esc(p.id)}">ดาวเทียม</button><a class="btn sm" style="text-decoration:none;color:inherit" href="${svUrl(p.lat,p.lng)}" target="_blank" rel="noopener">Street View</a></div>`}</div>`}
+ return `<div class="pp"><span class="chip" style="--c:${r[1]}">${r[0]}</span><b>${esc(p.title||r[0])}</b><div class="mut">${esc(fmtTime(p.time))}</div>${certList(p).length?`<div>${certChips(p)}</div>`:''}${p.role==='cell'?cellPopupHtml(p):''}${lootAt(p).length?`<div class="mut">ทรัพย์ที่เกี่ยวข้อง: ${lootAt(p).map(x=>esc(x.name)+' ('+(LOOT[x.status]||LOOT.missing)[0]+')').join(', ')}</div>`:''}${p.role==='cctv'?`<div class="mut">${camLines(p).map(x=>x.startsWith('<span')?x:esc(x)).join('<br>')}</div>`:''}${photosHtml(p.photos,3)}${p.evNo?`<div class="mut">เลขของกลาง ${esc(p.evNo)}</div>`:''}${p.custody&&p.custody.length?`<div class="mut">ล่าสุด: ${esc(p.custody[p.custody.length-1].act)}${p.custody[p.custody.length-1].to&&!priv?' → '+esc(p.custody[p.custody.length-1].to):''}</div>`:''}${p.desc?`<p>${esc(p.desc)}</p>`:''}${sus.length?`<div class="mut">บุคคลที่เกี่ยวข้อง: ${sus.join(', ')}</div>`:''}${p.address?`<div class="mut">${esc(p.address)}</div>`:''}${d!=null?`<div class="mut">ห่างจากจุดเกิดเหตุ ${fmtDist(d)}</div>`:''}${link&&!priv?`<div><a href="${esc(link)}" target="_blank" rel="noopener">เปิดไฟล์วิดีโอ / ภาพจากกล้อง</a></div>`:''}${document.body.classList.contains('story')?'':`<div class="pact"><button class="btn sm" data-edit="${esc(p.id)}">แก้ไข</button><button class="btn sm" data-radius="${esc(p.id)}">${radiusFor===p.id?'ซ่อนรัศมี':'แสดงรัศมี'}</button><button class="btn sm" data-sat="${esc(p.id)}">ดาวเทียม</button><a class="btn sm" style="text-decoration:none;color:inherit" href="${svUrl(p.lat,p.lng)}" target="_blank" rel="noopener">Street View</a></div>`}</div>`}
 function routeStats(r){const len=pathLen(r.pts),min=minsBetween(r.tStart,r.tEnd);return {len,min,spd:min>0?len/1000/(min/60):null}}
-function routePopup(r){const k=RK[r.kind]||RK.other,s=routeStats(r);return `<div class="pp"><span class="chip" style="--c:${k[1]}">${k[0]}</span><b>${esc(r.title||k[0])}</b><div class="mut">${r.tStart?esc(fmtClock(r.tStart)):'–'}${r.tEnd?' ถึง '+esc(fmtClock(r.tEnd))+' น.':''}</div><div>ระยะทาง <b style="display:inline">${fmtDist(s.len)}</b>${s.min!=null?` · ใช้เวลา ${fmtDur(s.min)}`:''}${s.spd?` · เฉลี่ย ${s.spd.toFixed(0)} กม./ชม.`:''}</div>${r.desc?`<p>${esc(r.desc)}</p>`:''}${document.body.classList.contains('story')?'':`<div class="pact"><button class="btn sm" data-redit="${esc(r.id)}">แก้ไข</button></div>`}</div>`}
+function routePopup(r){const k=RK[r.kind]||RK.other,s=routeStats(r);return `<div class="pp"><span class="chip" style="--c:${k[1]}">${k[0]}</span><b>${esc(r.title||k[0])}</b>${certList(r).length?`<div>${certChips(r)}</div>`:''}<div class="mut">${r.tStart?esc(fmtClock(r.tStart)):'–'}${r.tEnd?' ถึง '+esc(fmtClock(r.tEnd))+' น.':''}</div><div>ระยะทาง <b style="display:inline">${fmtDist(s.len)}</b>${s.min!=null?` · ใช้เวลา ${fmtDur(s.min)}`:''}${s.spd?` · เฉลี่ย ${s.spd.toFixed(0)} กม./ชม.`:''}</div>${r.desc?`<p>${esc(r.desc)}</p>`:''}${document.body.classList.contains('story')?'':`<div class="pact"><button class="btn sm" data-redit="${esc(r.id)}">แก้ไข</button></div>`}</div>`}
 
 function radiiList(){return String(C().radii||'').split(/[,\s]+/).map(Number).filter(n=>n>0).slice(0,6)}
 function drawRadius(fit){LRad.clearLayers();const p=C().points.find(x=>x.id===radiusFor);if(!p){radiusFor=null;return}const col=(ROLES[p.role]||ROLES.other)[1],rr=radiiList();
@@ -1154,7 +1312,7 @@ function drawTrail(){LS.clearLayers();const c=C(),s=c.suspects.find(x=>x.id===tr
 function fitAll(opt){const c=C(),ll=[...c.points.map(p=>[p.lat,p.lng]),...c.routes.flatMap(r=>r.pts)];if(!ll.length)return;if(ll.length===1)map.setView(ll[0],17);else{const mob=innerWidth<=760&&!document.body.classList.contains('story')&&!$('#panel').classList.contains('min');map.fitBounds(L.latLngBounds(ll),Object.assign(mob?{paddingTopLeft:[30,30],paddingBottomRight:[60,$('#panel').offsetHeight+20]}:{padding:[40,40]},{maxZoom:17},opt||{}))}}
 
 /* ---------- modes ---------- */
-function setMode(m){mode=m;draft=[];LD.clearLayers();$('#modebar').hidden=!m;map.getContainer().style.cursor=m?'crosshair':'';$$('.toolbar [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));if(m){map.closePopup();$('#panel').classList.add('min')}else redrawId=null;renderModebar()}
+function setMode(m){if(m!=='route')possibleNext=false;mode=m;draft=[];LD.clearLayers();$('#modebar').hidden=!m;map.getContainer().style.cursor=m?'crosshair':'';$$('.toolbar [data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));if(m){map.closePopup();$('#panel').classList.add('min')}else redrawId=null;renderModebar()}
 function renderModebar(){if(!mode)return;const txt={place:'แตะบนแผนที่ตรงตำแหน่งที่จะวางจุด',route:'แตะทีละจุดตามเส้นทาง (แตะที่หมุดเพื่อยึดกับหมุด)',measure:'แตะทีละจุดเพื่อวัดระยะ'}[mode];let x='';
  if(mode!=='place')x=`<b>${fmtDist(pathLen(draft))}</b><button class="btn sm" id="mbUndo" ${draft.length?'':'disabled'}>ย้อน</button>`;
  if(mode==='route')x+=`<button class="btn sm pri" id="mbDone" ${draft.length>1?'':'disabled'}>เสร็จ</button>`;
@@ -1164,28 +1322,28 @@ function renderModebar(){if(!mode)return;const txt={place:'แตะบนแผ
  if($('#mbDone'))$('#mbDone').onclick=finishRoute}
 function drawDraft(){LD.clearLayers();const col=mode==='measure'?'#14181f':'#1c64f2';if(draft.length>1)L.polyline(draft,{color:col,weight:4,dashArray:'6 6'}).addTo(LD);let acc=0;draft.forEach((p,i)=>{if(i)acc+=map.distance(draft[i-1],p);const cm=L.circleMarker(p,{radius:5,color:col,weight:2,fillColor:'#fff',fillOpacity:1}).addTo(LD);if(mode==='measure'&&i)cm.bindTooltip(fmtDist(acc),{permanent:true,direction:'right',className:'mlab',offset:[8,0]})});renderModebar()}
 map.on('click',e=>{if(!mode)return;const ll=[e.latlng.lat,e.latlng.lng];if(mode==='place'){setMode(null);newPoint(ll[0],ll[1]);return}draft.push(ll);drawDraft()});
-function finishRoute(){const pts=draft.slice();if(redrawId&&editing){editing.pts=pts;const e=editing;setMode(null);openRoute(e);return}setMode(null);openRoute({id:uid(),title:'',kind:'escape',tStart:'',tEnd:'',desc:'',pts},true)}
+function finishRoute(){const pts=draft.slice();if(redrawId&&editing){editing.pts=pts;const e=editing;setMode(null);openRoute(e);return}setMode(null);openRoute({id:uid(),title:'',kind:(possibleNext?(possibleNext=false,'possible'):'escape'),tStart:'',tEnd:'',desc:'',pts},true)}
 $$('.toolbar [data-mode]').forEach(b=>b.onclick=()=>{if(view==='point'||view==='route'||view==='sus')closeForm();setMode(mode===b.dataset.mode?null:b.dataset.mode)});
 
 /* ---------- panel ---------- */
-const TABS=['tl','cctv','sus','chart','case'];
-function tabs(){const c=C();return `<div class="tabs">${[['tl','ไทม์ไลน์'],['cctv',`CCTV (${c.points.filter(p=>p.role==='cctv').length})`],['sus',`บุคคล (${c.suspects.length})`],['chart','แผนผัง'],['case','คดี']].map(([k,t])=>`<button data-tab="${k}" class="${view===k?'on':''}">${t}</button>`).join('')}</div>`}
-function renderPanel(){if(!document.body.classList.contains('story'))showChart(view==='chart');if(TABS.includes(view)){editing=null;({tl:renderTL,cctv:renderCctv,sus:renderSusList,chart:renderChartPanel,case:renderCase})[view]();$$('[data-tab]').forEach(b=>b.onclick=()=>{view=b.dataset.tab;renderPanel()})}}
+const TABS=['tl','cctv','sus','chart','loot','task','case'];
+function tabs(){const c=C();return `<div class="tabs">${[['tl','ไทม์ไลน์'],['cctv',`CCTV (${c.points.filter(p=>p.role==='cctv').length})`],['sus',`บุคคล (${c.suspects.length})`],['chart','แผนผัง'],['loot',`ทรัพย์ (${(c.loot||[]).length})`],['task',`งาน (${(c.tasks||[]).filter(t=>!t.done).length})`],['case','คดี']].map(([k,t])=>`<button data-tab="${k}" class="${view===k?'on':''}">${t}</button>`).join('')}</div>`}
+function renderPanel(){if(!document.body.classList.contains('story'))showChart(view==='chart');if(TABS.includes(view)){editing=null;({tl:renderTL,cctv:renderCctv,sus:renderSusList,chart:renderChartPanel,loot:renderLoot,task:renderTasks,case:renderCase})[view]();$$('[data-tab]').forEach(b=>b.onclick=()=>{view=b.dataset.tab;lootEdit=taskEdit=null;renderPanel()});const on=$('.tabs .on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'})}}
 const top=(t,back=true)=>`<div class="ptop">${back?'<button class="btn sm" id="back">‹ กลับ</button>':''}<h2>${t}</h2></div>`;
 function renderTL(){const it=items();let last=null;const c=C();
  const rows=it.map((x,i)=>{const d=x.t?x.t.slice(0,10):'none';let h='';if(d!==last){last=d;h=`<div class="tld">${esc(x.t?fmtDate(x.t):'ไม่ระบุเวลา')}</div>`}
-  if(x.k==='p'){const p=x.o,r=ROLES[p.role]||ROLES.other,sus=linkedSus(p,false);return h+`<div class="tli" data-p="${esc(p.id)}"><span class="tlt">${esc(fmtClock(p.time))}</span><span class="tlm" style="background:${r[1]}"></span><span class="tlx"><b><span class="num">${i+1}</span>${esc(p.title||r[0])}</b><small>${r[0]}${p.role==='cctv'?' · '+CAMST[(p.cam&&p.cam.status)||'none'][0]:''}${sus.length?' · '+sus.join(', '):''}</small></span><button class="btn sm" data-edit="${esc(p.id)}">แก้ไข</button></div>`}
-  const r=x.o,k=RK[r.kind]||RK.other,s=routeStats(r);return h+`<div class="tli" data-r="${esc(r.id)}"><span class="tlt">${esc(fmtClock(r.tStart))}</span><span class="tlm rt" style="background:${k[1]}"></span><span class="tlx"><b><span class="num">${i+1}</span>${esc(r.title||k[0])}</b><small>${k[0]} · ${fmtDist(s.len)}${s.min!=null?' · '+fmtDur(s.min):''}</small></span><button class="btn sm" data-redit="${esc(r.id)}">แก้ไข</button></div>`}).join('');
+  if(x.k==='p'){const p=x.o,r=ROLES[p.role]||ROLES.other,sus=linkedSus(p,false);return h+`<div class="tli" data-p="${esc(p.id)}"><span class="tlt">${esc(fmtClock(p.time))}</span><span class="tlm" style="background:${r[1]}"></span><span class="tlx"><b><span class="num">${i+1}</span>${esc(p.title||r[0])}</b><small>${r[0]}${p.role==='cctv'?' · '+CAMST[(p.cam&&p.cam.status)||'none'][0]:''}${certList(p).length?' · <span class="certt">'+certText(p)+'</span>':''}${sus.length?' · '+sus.join(', '):''}</small></span><button class="btn sm" data-edit="${esc(p.id)}">แก้ไข</button></div>`}
+  const r=x.o,k=RK[r.kind]||RK.other,s=routeStats(r);return h+`<div class="tli" data-r="${esc(r.id)}"><span class="tlt">${esc(fmtClock(r.tStart))}</span><span class="tlm rt" style="background:${k[1]}"></span><span class="tlx"><b><span class="num">${i+1}</span>${esc(r.title||k[0])}</b><small>${k[0]}${certList(r).length?' · <span class="certt">'+certText(r)+'</span>':''} · ${fmtDist(s.len)}${s.min!=null?' · '+fmtDur(s.min):''}</small></span><button class="btn sm" data-redit="${esc(r.id)}">แก้ไข</button></div>`}).join('');
  $('#pane').innerHTML=tabs()+`<div class="pbody">${it.length?'':`<div class="hint"><b>เริ่มต้น:</b> กด <b>เพิ่มจุด</b> แล้วแตะบนแผนที่ เลือกว่าเป็นจุดเกิดเหตุ กล้อง CCTV จุดพบหลักฐาน ฯลฯ ใส่วันเวลา แล้วทุกอย่างจะเรียงเป็นไทม์ไลน์ให้เอง กด <b>วาดเส้นทาง</b> เพื่อลากเส้นทางหลบหนี และกด <b>▶ พรีเซนต์</b> เพื่อเล่าเรื่องทีละขั้น<div class="acts"><button class="btn sm" id="sampleBtn">ลองดูคดีตัวอย่าง</button></div></div>`}<div class="tl">${rows}</div></div>`;
  $$('.tli').forEach(el=>el.onclick=e=>{if(e.target.closest('button'))return;$$('.tli').forEach(x=>x.classList.remove('on'));el.classList.add('on');el.dataset.p?focusPoint(el.dataset.p):focusRoute(el.dataset.r)});
  if($('#sampleBtn'))$('#sampleBtn').onclick=loadSample}
 function focusPoint(id,zoom=17){const p=C().points.find(x=>x.id===id);if(!p)return;if(innerWidth<=760)$('#panel').classList.add('min');map.flyTo([p.lat,p.lng],Math.max(zoom,map.getZoom()),{duration:.8});map.once('moveend',()=>markers[id]&&markers[id].openPopup())}
 function focusRoute(id){const l=lines[id];if(!l)return;if(innerWidth<=760)$('#panel').classList.add('min');map.flyToBounds(l.getBounds(),{padding:[50,50],duration:.8});map.once('moveend',()=>l.openPopup(l.getCenter()))}
-function renderCctv(){const cams=C().points.filter(p=>p.role==='cctv').sort((a,b)=>(a.time||'~').localeCompare(b.time||'~'));const cnt=k=>cams.filter(p=>((p.cam&&p.cam.status)||'none')===k).length;
+function renderCctv(){const cams=C().points.filter(p=>p.role==='cctv').sort((a,b)=>cmpS(a.time,b.time));const cnt=k=>cams.filter(p=>((p.cam&&p.cam.status)||'none')===k).length;
  $('#pane').innerHTML=tabs()+`<div class="pbody"><div class="stats"><div><b>${cams.length}</b><span>กล้องทั้งหมด</span></div><div><b>${cnt('got')}</b><span>ได้ภาพแล้ว</span></div><div><b>${cnt('none')+cnt('asked')}</b><span>ยังต้องตาม</span></div></div>
- <div class="acts" style="margin:0 0 12px"><button class="btn sm pri" id="addCam">+ เพิ่มกล้อง</button></div><div class="sec" style="margin-top:0;border-top:0;padding-top:0"><h3>ไทม์ไลน์กล้อง (เวลาจริงหลังปรับนาฬิกากล้อง)</h3>${camStrip()}</div><div class="sec"><h3>เส้นทางผู้ต้องสงสัยข้ามกล้อง</h3>${camRoutesHtml()}</div><div class="sec"><h3>รายการกล้อง</h3></div>
+ <div class="acts" style="margin:0 0 12px"><button class="btn sm pri" id="addCam">+ เพิ่มกล้อง</button></div><div class="sec" style="margin-top:0;border-top:0;padding-top:0"><h3>ไทม์ไลน์กล้อง (เวลาจริงหลังปรับนาฬิกากล้อง)</h3>${camStrip()}</div><div class="sec"><h3>เส้นทางผู้ต้องสงสัยข้ามกล้อง</h3>${camRoutesHtml()}</div><div class="sec"><h3>วางแผนเก็บภาพเพิ่ม</h3>${camPlanHtml()}</div><div class="sec"><h3>รายการกล้อง</h3></div>
  ${cams.map(p=>{const k=p.cam||{},st=CAMST[k.status||'none'];return `<div class="card" data-p="${esc(p.id)}">${p.photos.length?`<img class="av" src="${esc(p.photos[0])}" alt="">`:`<span class="av" style="color:#1864ab">▣</span>`}<div><b>${esc(p.title||'กล้อง CCTV')}</b><small>${p.time?esc(fmtTime(p.time)):'ยังไม่ระบุเวลาในภาพ'}${k.dir!==''&&k.dir!=null?' · หันไปทาง'+dirName(k.dir):''}</small>${p.desc?`<small>${esc(p.desc)}</small>`:''}<span class="ochip" style="--c:${st[1]}">${st[0]}</span></div></div>`}).join('')||'<div class="empty">ยังไม่มีกล้อง กด "+ เพิ่มกล้อง" แล้วแตะบนแผนที่ตรงตำแหน่งกล้อง</div>'}</div>`;
- $('#addCam').onclick=()=>{nextRole='cctv';setMode('place')};
+ $('#addCam').onclick=()=>{nextRole='cctv';setMode('place')};$('#addTodoCam').onclick=()=>{nextRole='cctv';setMode('place')};$('#addPossible').onclick=()=>{setMode('route');possibleNext=true};
  $$('.card[data-p]').forEach(el=>el.onclick=()=>{focusPoint(el.dataset.p);openPoint(C().points.find(p=>p.id===el.dataset.p))})}
 let nextRole=null;
 function renderSusList(){const c=C();
@@ -1204,7 +1362,7 @@ function renderCase(){const c=C();
  <label for="c_user">ชื่อผู้บันทึก (ใช้ในประวัติการแก้ไข)</label><input class="f" id="c_user" value="${esc(db.user||'')}" placeholder="ยศ ชื่อ">
  <div class="sec"><h3>ส่งออก</h3><div class="acts" style="margin-top:8px"><button class="btn sm pri" id="offBtn">แผนที่ประกอบสำนวน (แบบราชการ)</button><button class="btn sm" id="pdfBtn">พิมพ์รายงานสรุปคดี / PDF</button><button class="btn sm" id="pngBtn">บันทึกภาพแผนที่ (PNG)</button><button class="btn sm" id="csvBtn">ตาราง CSV (Excel)</button></div></div>
  <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" id="c_replog" ${db.repLog?'checked':''}> แนบประวัติการแก้ไขท้ายรายงานสรุปคดี</label>${offFields()}
- <div class="sec"><h3>นำเข้าข้อมูลตำแหน่ง</h3><p class="mut" style="margin:4px 0">ไฟล์ GPX จาก GPS หรือแอพนำทาง และไฟล์ CDR / ตำแหน่งเสาสัญญาณโทรศัพท์ (CSV) จะขึ้นเป็นจุดและเส้นทางบนแผนที่</p><div class="acts" style="margin-top:6px"><button class="btn sm" id="gpxBtn">นำเข้า GPX</button><button class="btn sm" id="cdrBtn">นำเข้า CDR (CSV)</button><button class="btn sm" id="cdrTpl">แบบฟอร์ม CSV</button></div></div>
+ <div class="sec"><h3>นำเข้าข้อมูลตำแหน่ง</h3><p class="mut" style="margin:4px 0">ไฟล์ GPX จาก GPS หรือแอพนำทาง และไฟล์ CDR / ตำแหน่งเสาสัญญาณโทรศัพท์ (CSV) จะขึ้นเป็นจุดและเส้นทางบนแผนที่</p><div class="acts" style="margin-top:6px"><button class="btn sm" id="gpxBtn">นำเข้า GPX</button><button class="btn sm" id="cdrBtn">นำเข้า CDR (CSV)</button><button class="btn sm" id="cdrTpl">แบบฟอร์ม CSV</button></div><label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" id="c_cov" ${c.showCov!==false?'checked':''}> แสดงวงรัศมีเสาสัญญาณบนแผนที่</label></div>
  <div class="sec"><h3>ใช้งานออฟไลน์</h3><p class="mut" style="margin:4px 0">ไฟล์นี้เปิดได้โดยไม่ต้องต่อเน็ต ข้อมูลคดีเก็บในเครื่องอยู่แล้ว แผนที่ที่เคยเปิดดูจะถูกเก็บไว้อัตโนมัติ หรือกดบันทึกพื้นที่ที่กำลังดูอยู่ก่อนออกไปที่เกิดเหตุ</p><div class="mut" id="offState"></div><div class="acts" style="margin-top:6px"><button class="btn sm" id="offSave">บันทึกแผนที่พื้นที่นี้</button><button class="btn sm danger" id="offClear">ล้างแผนที่ที่เก็บไว้</button></div></div>
  <div class="sec"><h3>สำรองและย้ายข้อมูล</h3><p class="mut" style="margin:4px 0">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น ส่งออกไฟล์ไว้สำรอง หรือนำไปเปิดในเครื่องอื่น</p><div class="acts" style="margin-top:6px"><button class="btn sm" id="jsonBtn">ส่งออกไฟล์คดี (JSON)</button><button class="btn sm" id="impBtn">นำเข้าไฟล์คดี</button></div></div>
  <details class="sec"><summary style="cursor:pointer;font-weight:700;padding:8px 0">ประวัติการแก้ไข (${(c.log||[]).length})</summary><div class="acts" style="margin:0 0 6px"><button class="btn sm" id="logCsv">ส่งออกประวัติ (CSV)</button></div>${logHtml(150)}</details>
@@ -1217,7 +1375,7 @@ function renderCase(){const c=C();
  ['#c_name','#c_no','#c_sum','#c_rad'].forEach(id=>$(id).onchange=()=>{logIt('แก้ไขข้อมูลคดี',$(id).previousElementSibling.textContent);save()});
  $$('[data-off]').forEach(el=>{el.oninput=()=>{c.off=c.off||{};c.off[el.dataset.off]=el.value;save()};el.onchange=()=>{logIt('แก้ไขหัวกระดาษสำนวน',el.previousElementSibling.textContent);save()}});
  $('#offBtn').onclick=printOfficial;$('#gpxBtn').onclick=()=>runImport('gpx');$('#cdrBtn').onclick=()=>runImport('cdr');$('#cdrTpl').onclick=()=>download('cdr-template.csv','\ufeff'+CDR_TEMPLATE,'text/csv');
- $('#offSave').onclick=saveArea;$('#offClear').onclick=async()=>{await tclear();toast('ล้างแผนที่ที่เก็บไว้แล้ว');updOff()};updOff();$('#logCsv').onclick=exportLogCsv;
+ $('#c_cov').onchange=e=>{c.showCov=e.target.checked;save();renderMap()};$('#offSave').onclick=saveArea;$('#offClear').onclick=async()=>{await tclear();toast('ล้างแผนที่ที่เก็บไว้แล้ว');updOff()};updOff();$('#logCsv').onclick=exportLogCsv;
  $('#pdfBtn').onclick=printReport;$('#pngBtn').onclick=exportPng;$('#csvBtn').onclick=exportCsv;$('#jsonBtn').onclick=exportJson;$('#impBtn').onclick=()=>$('#impFile').click();
  $('#newCaseBtn').onclick=()=>{const n=newCase();db.cases.push(n);switchCase(n.id);view='case';renderPanel()};
  $('#sampleBtn2').onclick=loadSample;
@@ -1231,7 +1389,7 @@ async function lookup(lat,lng){const st=$('#addrState');if(st)st.textContent='�
  catch(e){if($('#addrState'))$('#addrState').textContent='ดึงที่อยู่ไม่ได้ กรอกเองได้'}}
 let draftMarker=null;
 function setDraft(){if(draftMarker)draftMarker.remove();draftMarker=L.marker([editing.lat,editing.lng],{icon:pinIcon(editing.role,true),draggable:true,zIndexOffset:2000}).addTo(LD);
- draftMarker.on('dragend',()=>{const p=draftMarker.getLatLng();editing.lat=p.lat;editing.lng=p.lng;$('#f_address').value='';updCoord();lookup(p.lat,p.lng);previewCone()})}
+ draftMarker.on('dragend',()=>{const p=draftMarker.getLatLng();editing.lat=p.lat;editing.lng=p.lng;$('#f_address').value='';updCoord();lookup(p.lat,p.lng);previewCone();LCovP.clearLayers();if(editing.role==='cell')drawCov(LCovP,editing,true)})}
 function updCoord(){const sc=scene(),d=sc&&sc.id!==editing.id?map.distance([sc.lat,sc.lng],[editing.lat,editing.lng]):null;$('#coord').innerHTML=`พิกัด ${editing.lat.toFixed(6)}, ${editing.lng.toFixed(6)} · <a href="https://www.google.com/maps?q=${editing.lat},${editing.lng}" target="_blank" rel="noopener">Google Maps</a> · <a href="${svUrl(editing.lat,editing.lng)}" target="_blank" rel="noopener">Street View</a>${d!=null?` · ห่างจากจุดเกิดเหตุ <b>${fmtDist(d)}</b>`:''}<br>ลากหมุดบนแผนที่เพื่อขยับตำแหน่ง`}
 function previewCone(){LCone.clearLayers();C().points.forEach(p=>{if(p.role==='cctv'&&p.id!==editing.id)cone(p,LCone)});if(editing.role==='cctv')cone(editing,LCone,true)}
 function compass(dir){const has=dir!==''&&dir!=null;const a=(+dir||0)*Math.PI/180,f=(+(editing.cam.fov)||60)*Math.PI/360;const pt=t=>`${(44+36*Math.sin(t)).toFixed(1)},${(44-36*Math.cos(t)).toFixed(1)}`;return `<svg viewBox="0 0 88 88"><circle cx="44" cy="44" r="40" fill="var(--bg)" stroke="var(--line)"/>${has?`<path d="M44 44L${pt(a-f)}A36 36 0 0 1 ${pt(a+f)}z" fill="#4dabf7" fill-opacity=".5" stroke="#1864ab"/>`:''}<circle cx="44" cy="44" r="4" fill="#1864ab"/><text x="44" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">N</text><text x="78" y="48" text-anchor="middle" font-size="10" fill="currentColor">E</text><text x="44" y="82" text-anchor="middle" font-size="10" fill="currentColor">S</text><text x="10" y="48" text-anchor="middle" font-size="10" fill="currentColor">W</text></svg>`}
@@ -1242,8 +1400,9 @@ function openPoint(p,isNew=false){if(!p)return;showChart(false);if(TABS.includes
  $('#pane').innerHTML=top(isNew?'เพิ่มจุดใหม่':'แก้ไขจุด')+`<div class="pbody"><form id="frm">
  <label>ประเภทจุด</label><div class="roles">${Object.entries(ROLES).map(([key,[n,col]])=>`<label style="--c:${col}"><input type="radio" name="role" value="${key}" ${e.role===key?'checked':''}><span class="sw"></span>${n}</label>`).join('')}</div>
  <label for="f_title" id="l_title">ชื่อ / คำอธิบายสั้น</label><input class="f" id="f_title" value="${esc(e.title)}" placeholder="เช่น ร้านทองถูกชิงทรัพย์">
- <div id="camSec"></div><div id="evSec"></div>
+ <div id="camSec"></div><div id="evSec"></div><div id="cellSec"></div>
  <label for="f_time" id="l_time">วันและเวลา</label><input class="f" type="datetime-local" id="f_time" value="${esc(e.time)}">
+ <div id="certSec"></div>
  <label for="f_desc">รายละเอียด</label><textarea class="f" id="f_desc" placeholder="เกิดอะไรขึ้นที่จุดนี้ / เห็นอะไร">${esc(e.desc)}</textarea>
  ${c.suspects.length?`<label>บุคคลที่เกี่ยวข้อง / พบเห็นที่จุดนี้</label><div class="opts">${c.suspects.map(s=>`<label><input type="checkbox" name="sus" value="${esc(s.id)}" ${e.suspectIds.includes(s.id)?'checked':''}>${esc(susName(s,false))}</label>`).join('')}</div>`:''}
  <label>รูปถ่าย</label><input type="file" id="f_photo" accept="image/*" multiple><div class="photos" id="photos"></div>
@@ -1255,8 +1414,8 @@ function openPoint(p,isNew=false){if(!p)return;showChart(false);if(TABS.includes
  <label for="f_note">หมายเหตุภายใน</label><textarea class="f" id="f_note" style="min-height:56px">${esc(e.note)}</textarea></div>
  <div class="acts"><button class="btn pri" type="submit">บันทึก</button><button class="btn" type="button" id="cancel">ยกเลิก</button>${isNew?'':'<button class="btn danger" type="button" id="del">ลบจุดนี้</button>'}</div>
  <div id="delOk" hidden class="hint" style="margin-top:10px">ยืนยันลบจุดนี้? <button class="btn sm danger" type="button" id="delYes">ลบเลย</button> <button class="btn sm" type="button" id="delNo">ไม่ลบ</button></div></form></div>`;
- updCoord();renderPhotos();renderCamSec();renderEvSec();
- $$('[name=role]').forEach(r=>r.onchange=()=>{e.role=r.value;setDraft();renderCamSec();renderEvSec()});
+ updCoord();renderPhotos();renderCamSec();renderEvSec();renderCellSec();renderCertSec();
+ $$('[name=role]').forEach(r=>r.onchange=()=>{e.role=r.value;setDraft();renderCamSec();renderEvSec();renderCellSec()});
  $('#back').onclick=closeForm;$('#cancel').onclick=closeForm;
  $('#frm').onsubmit=ev=>{ev.preventDefault();submitPoint()};
  $('#f_photo').onchange=async ev=>{for(const f of ev.target.files){try{e.photos.push(await shrink(f))}catch(x){toast('อ่านรูปไม่ได้')}}ev.target.value='';renderPhotos()};
@@ -1282,8 +1441,9 @@ function commit(list,obj){const c=C(),i=c[list].findIndex(x=>x.id===obj.id),prev
 function submitPoint(){const v=id=>$('#'+id).value.trim(),e=editing;
  const p={id:e.id,role:e.role,title:v('f_title'),time:$('#f_time').value,lat:e.lat,lng:e.lng,address:v('f_address'),landmark:v('f_landmark'),desc:v('f_desc'),photos:e.photos,reporter:v('f_reporter'),phone:v('f_phone'),note:v('f_note'),suspectIds:$$('[name=sus]:checked').map(x=>x.value),custody:['evidence','cctv'].includes(e.role)?(e.custody||[]):[],evNo:['evidence','cctv'].includes(e.role)?String(e.evNo||'').trim():'',src:e.src||undefined};if(e._custLog&&e._custLog.length)logIt('บันทึกห่วงโซ่หลักฐาน',(p.title||'')+': '+e._custLog.join(', '));
  if(e.role==='cctv'){const st=$('[name=camst]:checked');p.cam=Object.assign({},e.cam,{status:st?st.value:'none',link:v('k_link'),owner:v('k_owner'),ownerPhone:v('k_oph')})}
+ p.certLoc=radioVal('cLoc');p.certTime=radioVal('cTime');if(p.certLoc==='ok')delete p.certLoc;if(p.certTime==='ok')delete p.certTime;if(e.role==='cell')p.cell=cellOf(e);
  if(!commit('points',p))return;toast('บันทึกแล้ว');const back=view;closeForm();markers[p.id]&&markers[p.id].openPopup()}
-function closeForm(){if(draftMarker){draftMarker.remove();draftMarker=null}LD.clearLayers();const was=view;editing=null;view=was==='sus'?'sus':(['point','route'].includes(was)?(lastTab||'tl'):was);if(was!=='sus')trailFor=null;renderMap();renderPanel();renderCaseSel()}
+function closeForm(){if(draftMarker){draftMarker.remove();draftMarker=null}LD.clearLayers();LCovP.clearLayers();const was=view;editing=null;view=was==='sus'?'sus':(['point','route'].includes(was)?(lastTab||'tl'):was);if(was!=='sus')trailFor=null;renderMap();renderPanel();renderCaseSel()}
 let lastTab='tl';
 
 /* ---------- route form ---------- */
@@ -1293,20 +1453,20 @@ function openRoute(r,isNew=false){if(!r)return;showChart(false);if(view!=='route
  $('#pane').innerHTML=top(e._new?'เส้นทางใหม่':'แก้ไขเส้นทาง')+`<div class="pbody"><form id="frm">
  <div class="stats"><div><b>${fmtDist(s.len)}</b><span>ระยะทาง</span></div><div><b id="sDur">${s.min!=null?fmtDur(s.min):'–'}</b><span>เวลาที่ใช้</span></div><div><b id="sSpd">${s.spd?s.spd.toFixed(0):'–'}</b><span>กม./ชม. เฉลี่ย</span></div></div>
  <label>ประเภทเส้นทาง</label><div class="opts">${Object.entries(RK).map(([key,[n,col]])=>`<label style="--c:${col}"><input type="radio" name="kind" value="${key}" ${e.kind===key?'checked':''}><span class="sw"></span>${n}</label>`).join('')}</div>
- <label for="r_title">ชื่อเส้นทาง</label><input class="f" id="r_title" value="${esc(e.title)}" placeholder="เช่น คนร้ายขี่รถหลบหนีไปทางถนนพระราม 4">
+ ${certRadios('rCert',e.cert,'ความแน่นอนของเส้นทาง')}<label for="r_title">ชื่อเส้นทาง</label><input class="f" id="r_title" value="${esc(e.title)}" placeholder="เช่น คนร้ายขี่รถหลบหนีไปทางถนนพระราม 4">
  <div class="row"><div><label for="r_s">เวลาเริ่ม</label><input class="f" type="datetime-local" id="r_s" value="${esc(e.tStart)}"></div><div><label for="r_e">เวลาถึง</label><input class="f" type="datetime-local" id="r_e" value="${esc(e.tEnd)}"></div></div>
  <label for="r_desc">รายละเอียด</label><textarea class="f" id="r_desc">${esc(e.desc)}</textarea>
  <div class="acts"><button class="btn pri" type="submit">บันทึก</button><button class="btn" type="button" id="cancel">ยกเลิก</button><button class="btn" type="button" id="redraw">วาดเส้นใหม่</button>${e._new?'':'<button class="btn danger" type="button" id="del">ลบเส้นทาง</button>'}</div>
  <div id="delOk" hidden class="hint" style="margin-top:10px">ยืนยันลบเส้นทางนี้? <button class="btn sm danger" type="button" id="delYes">ลบเลย</button> <button class="btn sm" type="button" id="delNo">ไม่ลบ</button></div></form></div>`;
  const rs=()=>{const m=minsBetween($('#r_s').value,$('#r_e').value);$('#sDur').textContent=m!=null&&m>=0?fmtDur(m):'–';$('#sSpd').textContent=m>0?(s.len/1000/(m/60)).toFixed(0):'–'};$('#r_s').oninput=rs;$('#r_e').oninput=rs;
  $('#back').onclick=closeForm;$('#cancel').onclick=closeForm;
- $('#redraw').onclick=()=>{e.title=$('#r_title').value;e.tStart=$('#r_s').value;e.tEnd=$('#r_e').value;e.desc=$('#r_desc').value;const k=$('[name=kind]:checked');if(k)e.kind=k.value;setMode('route');redrawId=e.id};
- $('#frm').onsubmit=ev=>{ev.preventDefault();const k=$('[name=kind]:checked');const r2={id:e.id,kind:k?k.value:'escape',title:$('#r_title').value.trim(),tStart:$('#r_s').value,tEnd:$('#r_e').value,desc:$('#r_desc').value.trim(),pts:e.pts};if(!commit('routes',r2))return;toast('บันทึกแล้ว');closeForm()};
+ $('#redraw').onclick=()=>{e.cert=radioVal('rCert');e.title=$('#r_title').value;e.tStart=$('#r_s').value;e.tEnd=$('#r_e').value;e.desc=$('#r_desc').value;const k=$('[name=kind]:checked');if(k)e.kind=k.value;setMode('route');redrawId=e.id};
+ $('#frm').onsubmit=ev=>{ev.preventDefault();const k=$('[name=kind]:checked');const r2={id:e.id,kind:k?k.value:'escape',title:$('#r_title').value.trim(),tStart:$('#r_s').value,tEnd:$('#r_e').value,desc:$('#r_desc').value.trim(),pts:e.pts,susId:e.susId,src:e.src,cert:radioVal('rCert')==='ok'?undefined:radioVal('rCert')};if(!commit('routes',r2))return;toast('บันทึกแล้ว');closeForm()};
  if(!e._new){$('#del').onclick=()=>$('#delOk').hidden=false;$('#delNo').onclick=()=>$('#delOk').hidden=true;$('#delYes').onclick=()=>{C().routes=C().routes.filter(x=>x.id!==e.id);logIt('ลบเส้นทาง',itemName('routes',e));save();toast('ลบแล้ว');closeForm()}}}
 
 /* ---------- suspect form ---------- */
 function openSus(s,isNew=false){if(!s)return;showChart(false);setMode(null);view='sus';editing=JSON.parse(JSON.stringify(s));const e=editing,c=C();trailFor=isNew?null:s.id;renderMap();
- const seen=c.points.filter(p=>(p.suspectIds||[]).includes(s.id)).sort((a,b)=>(a.time||'~').localeCompare(b.time||'~'));
+ const seen=c.points.filter(p=>(p.suspectIds||[]).includes(s.id)).sort((a,b)=>cmpS(a.time,b.time));
  if(seen.length)map.fitBounds(L.latLngBounds(seen.map(p=>[p.lat,p.lng])),{padding:[60,60],maxZoom:17});
  $('#pane').innerHTML=top(isNew?'เพิ่มบุคคลน่าสงสัย':esc(susName(s,false)))+`<div class="pbody"><form id="frm">
  <label>รูปถ่าย (เช่น ภาพจากกล้อง)</label><input type="file" id="f_photo" accept="image/*" multiple><div class="photos" id="photos"></div>
@@ -1345,7 +1505,7 @@ $('#handle').onclick=()=>$('#panel').classList.toggle('min');
 
 /* ---------- case switching ---------- */
 function renderCaseSel(){$('#caseSel').innerHTML=db.cases.map(c=>`<option value="${esc(c.id)}" ${c.id===db.current?'selected':''}>${esc(c.name||'ไม่มีชื่อ')}</option>`).join('')+'<option value="__new">+ สร้างคดีใหม่</option>'}
-function switchCase(id){db.current=id;save();radiusFor=null;trailFor=null;LRad.clearLayers();editing=null;if(!TABS.includes(view))view='tl';setMode(null);renderCaseSel();renderMap();renderPanel();fitAll()}
+function switchCase(id){if(scrubT!=null)closeScrub();db.current=id;save();radiusFor=null;trailFor=null;LRad.clearLayers();editing=null;if(!TABS.includes(view))view='tl';setMode(null);renderCaseSel();renderMap();renderPanel();fitAll()}
 $('#caseSel').onchange=e=>{if(e.target.value==='__new'){const n=newCase();db.cases.push(n);view='case';switchCase(n.id);setTimeout(()=>{const x=$('#c_name');if(x){x.focus();x.select()}},50)}else switchCase(e.target.value)};
 
 /* ---------- satellite / location / search ---------- */
@@ -1359,7 +1519,7 @@ $('#searchForm').onsubmit=async e=>{e.preventDefault();const q=$('#q').value.tri
 
 /* ---------- story mode ---------- */
 let st={i:0,steps:[]};
-function startStory(){const it=items();if(!it.length)return toast('ยังไม่มีจุดหรือเส้นทางในคดีนี้');if(view==='point'||view==='route'||view==='sus')closeForm();setMode(null);radiusFor=null;LRad.clearLayers();
+function startStory(){if(scrubT!=null)closeScrub();const it=items();if(!it.length)return toast('ยังไม่มีจุดหรือเส้นทางในคดีนี้');if(view==='point'||view==='route'||view==='sus')closeForm();setMode(null);radiusFor=null;LRad.clearLayers();
  const cn=chartNodes(false);st={i:0,steps:[{k:'intro'},...(C().suspects.length?[{k:'sus'}]:[]),...(chartLinks(cn).length?[{k:'chart'}]:[]),...sketches().filter(k=>k.items.length).map(k=>({k:'sketch',o:k})),...it]};$('#privT').checked=db.priv;
  document.body.classList.add('story');$('#story').hidden=false;$('#storyCase').hidden=false;$('#storyCase').textContent=C().name;map.closePopup();
  try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}
@@ -1404,8 +1564,8 @@ function buildReport(){const c=C(),priv=db.priv,it=items(),sc=scene();
  $('#report').innerHTML=`
  ${c.suspects.length?`<h3>บุคคลน่าสงสัย</h3><table><tr><th>รหัส</th><th>ชื่อ / ฉายา</th><th>รูปพรรณ / การแต่งกาย / ยานพาหนะ</th><th>สถานะ</th></tr>${c.suspects.map(s=>`<tr><td>${esc(susCode(s))}</td><td>${esc(susName(s,priv))}${!priv&&(s.idNo||s.phone||s.address)?`<br>${esc([s.idNo,s.phone,s.address].filter(Boolean).join(' · '))}`:''}</td><td>${esc([s.desc,s.clothing,s.vehicle&&('รถ '+s.vehicle+(s.plate?' '+s.plate:''))].filter(Boolean).join(' · '))}${s.photos.slice(0,2).map(x=>`<br><img src="${esc(x)}" alt="">`).join('')}</td><td>${(SUS[s.status]||SUS.sus)[0]}</td></tr>`).join('')}</table>`:''}
  ${chartLinks(chartNodes(false)).length?`<h3>แผนผังความเชื่อมโยง</h3><div class="repchart">${chartSvgString(priv,680)}</div>`:''}${sketches().filter(k=>k.items.length).map(k=>{const ev=k.items.filter(x=>x.num).sort((a,b)=>(parseInt(a.num)||0)-(parseInt(b.num)||0));return `<h3>${esc(k.name)}</h3><div class="repchart">${sketchSvgString(k,680)}</div>${ev.length?`<table><tr><th>หมายเลข</th><th>หลักฐาน / รายการ</th></tr>${ev.map(x=>`<tr><td>${esc(x.num)}</td><td>${esc(x.label||(SK[x.k]||SK.other)[0])}</td></tr>`).join('')}</table>`:''}`}).join('')}
- <h3>ลำดับเหตุการณ์</h3><table><tr><th>#</th><th>เวลา</th><th>ประเภท</th><th>รายละเอียด</th></tr>${it.map((x,i)=>{if(x.k==='p'){const p=x.o,d=sc&&sc.id!==p.id?map.distance([sc.lat,sc.lng],[p.lat,p.lng]):null,sus=linkedSus(p,priv);return `<tr><td>${i+1}</td><td>${esc(fmtTime(p.time))}</td><td>${ROLES[p.role][0]}</td><td><b>${esc(p.title)}</b>${p.desc?'<br>'+esc(p.desc):''}${p.role==='cctv'?'<br>'+camLines(p).map(s=>s.startsWith('<')?CAMST[(p.cam&&p.cam.status)||'none'][0]:esc(s)).join(' · '):''}${sus.length?'<br>บุคคล: '+sus.join(', '):''}<br>${esc(p.address||`${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`)}${d!=null?' · ห่างจากจุดเกิดเหตุ '+fmtDist(d):''}${!priv&&(p.reporter||p.phone)?`<br>ผู้แจ้ง ${esc(p.reporter)} ${esc(p.phone)}`:''}${p.photos.length?'<br>'+p.photos.slice(0,4).map(s=>`<img src="${esc(s)}" alt="">`).join(''):''}</td></tr>`}const r=x.o,s=routeStats(r);return `<tr><td>${i+1}</td><td>${esc(fmtTime(r.tStart))}${r.tEnd?'<br>ถึง '+esc(fmtClock(r.tEnd))+' น.':''}</td><td>${RK[r.kind][0]}</td><td><b>${esc(r.title)}</b><br>ระยะทาง ${fmtDist(s.len)}${s.min!=null?' · ใช้เวลา '+fmtDur(s.min):''}${s.spd?' · เฉลี่ย '+s.spd.toFixed(0)+' กม./ชม.':''}${r.desc?'<br>'+esc(r.desc):''}</td></tr>`}).join('')}</table>`}
-function prepPrint(){document.body.classList.remove('official');buildReport();$('#report').insertAdjacentHTML('beforeend',C().points.filter(p=>p.custody&&p.custody.length).map(p=>`<h3>ห่วงโซ่การครอบครอง: ${esc(p.title)}${p.evNo?' ('+esc(p.evNo)+')':''}</h3>${custodyTable(p)}`).join('')+(db.repLog?`<h3>ประวัติการแก้ไข</h3><table><tr><th>วันเวลา</th><th>ผู้บันทึก</th><th>รายการ</th></tr>${(C().log||[]).slice(0,300).map(x=>`<tr><td>${esc(fmtTime(toLocal(new Date(x.t))))}</td><td>${esc(x.u||'-')}</td><td>${esc(x.a)} ${esc(x.w)}</td></tr>`).join('')}</table>`:''));map.closePopup();document.body.classList.add('printing');map.invalidateSize();fitAll()}
+ <h3>ลำดับเหตุการณ์</h3><table><tr><th>#</th><th>เวลา</th><th>ประเภท</th><th>รายละเอียด</th></tr>${it.map((x,i)=>{if(x.k==='p'){const p=x.o,d=sc&&sc.id!==p.id?map.distance([sc.lat,sc.lng],[p.lat,p.lng]):null,sus=linkedSus(p,priv);return `<tr><td>${i+1}</td><td>${esc(fmtTime(p.time))}</td><td>${ROLES[p.role][0]}</td><td><b>${esc(p.title)}</b>${certList(p).length?' <i>('+certText(p)+')</i>':''}${p.desc?'<br>'+esc(p.desc):''}${p.role==='cctv'?'<br>'+camLines(p).map(s=>s.startsWith('<')?CAMST[(p.cam&&p.cam.status)||'none'][0]:esc(s)).join(' · '):''}${sus.length?'<br>บุคคล: '+sus.join(', '):''}<br>${esc(p.address||`${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`)}${d!=null?' · ห่างจากจุดเกิดเหตุ '+fmtDist(d):''}${!priv&&(p.reporter||p.phone)?`<br>ผู้แจ้ง ${esc(p.reporter)} ${esc(p.phone)}`:''}${p.photos.length?'<br>'+p.photos.slice(0,4).map(s=>`<img src="${esc(s)}" alt="">`).join(''):''}</td></tr>`}const r=x.o,s=routeStats(r);return `<tr><td>${i+1}</td><td>${esc(fmtTime(r.tStart))}${r.tEnd?'<br>ถึง '+esc(fmtClock(r.tEnd))+' น.':''}</td><td>${RK[r.kind][0]}</td><td><b>${esc(r.title)}</b><br>ระยะทาง ${fmtDist(s.len)}${s.min!=null?' · ใช้เวลา '+fmtDur(s.min):''}${s.spd?' · เฉลี่ย '+s.spd.toFixed(0)+' กม./ชม.':''}${r.desc?'<br>'+esc(r.desc):''}</td></tr>`}).join('')}</table>`}
+function prepPrint(){if(scrubT!=null)closeScrub();document.body.classList.remove('official');buildReport();$('#report').insertAdjacentHTML('beforeend',linkTable()+lootTable(db.priv)+taskTable()+C().points.filter(p=>p.custody&&p.custody.length).map(p=>`<h3>ห่วงโซ่การครอบครอง: ${esc(p.title)}${p.evNo?' ('+esc(p.evNo)+')':''}</h3>${custodyTable(p)}`).join('')+(db.repLog?`<h3>ประวัติการแก้ไข</h3><table><tr><th>วันเวลา</th><th>ผู้บันทึก</th><th>รายการ</th></tr>${(C().log||[]).slice(0,300).map(x=>`<tr><td>${esc(fmtTime(toLocal(new Date(x.t))))}</td><td>${esc(x.u||'-')}</td><td>${esc(x.a)} ${esc(x.w)}</td></tr>`).join('')}</table>`:''));map.closePopup();document.body.classList.add('printing');map.invalidateSize();fitAll()}
 function printReport(){prepPrint();toast('กำลังเตรียมรายงาน… เลือก "บันทึกเป็น PDF" ในหน้าพิมพ์ได้');setTimeout(()=>window.print(),1500)}
 window.addEventListener('beforeprint',()=>{if(!document.body.classList.contains('printing'))prepPrint()});
 window.addEventListener('afterprint',()=>{document.body.classList.remove('printing','official');setTimeout(()=>map.invalidateSize(),50)});
@@ -1455,7 +1615,7 @@ function chartMarkup(priv,forExport){const nodes=chartNodes(priv),links=chartLin
  links.forEach(l=>{const a=P(l.a),b=P(l.b);let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;const ux=dx/d,uy=dy/d,x1=a.x+ux*34,y1=a.y+uy*34,x2=b.x-ux*(l.dir?40:34),y2=b.y-uy*(l.dir?40:34);
   const on=!forExport&&chSel&&chSel.t==='link'&&chSel.id===l.id,col=l.auto?'#9aa3b2':(on?'#1c64f2':'#343a40'),dash=l.auto?'3 6':(l.style==='sus'?'9 7':'');
   const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
-  L+=`<g${forExport?'':` data-link="${esc(l.id)}" style="cursor:pointer"`}><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${on?4:l.auto?2:2.6}" ${dash?`stroke-dasharray="${dash}"`:''} ${l.dir?`marker-end="url(#ah${on?'b':''})"`:''}/>${forExport?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="16"/>`}${l.label?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="-6" text-anchor="middle" font-size="13" font-weight="600" fill="${l.auto?'#6c757d':'#14181f'}" stroke="#f8f9fa" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`:''}</g>`});
+  L+=`<g${forExport?'':` data-link="${esc(l.id)}" style="cursor:pointer"`}><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${on?4:l.auto?2:2.6}" ${dash?`stroke-dasharray="${dash}"`:''} ${l.dir?`marker-end="url(#ah${on?'b':''})"`:''}/>${forExport?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="16"/>`}${l.label?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="-6" text-anchor="middle" font-size="13" font-weight="600" fill="${l.auto?'#6c757d':'#14181f'}" stroke="#f8f9fa" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}</text>`:''}${linkEv(l)?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="${l.label?12:-6}" text-anchor="middle" font-size="11" font-weight="600" fill="#1c64f2" stroke="#f8f9fa" stroke-width="4" paint-order="stroke" stroke-linejoin="round">หลักฐาน: ${esc(trunc(linkEv(l),30))}</text>`:''}</g>`});
  nodes.forEach(n=>{const p=P(n.id),on=!forExport&&((chSel&&chSel.t==='node'&&chSel.id===n.id)||linkFrom===n.id);i++;
   const inner=n.photo?`<clipPath id="cc${i}"><circle r="27"/></clipPath><image href="${esc(n.photo)}" x="-27" y="-27" width="54" height="54" clip-path="url(#cc${i})" preserveAspectRatio="xMidYMid slice"/>`:(n.glyph?`<g transform="translate(-24,-24) scale(1.5)" fill="${n.col}" stroke="${n.col}" stroke-width="0">${n.glyph}</g>`:`<text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="${n.col}">${esc(n.letter||'?')}</text>`);
   N+=`<g class="nd" data-id="${esc(n.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" style="cursor:${forExport?'default':'grab'}">${on?`<circle r="38" fill="none" stroke="${linkFrom===n.id?'#d62828':'#1c64f2'}" stroke-width="3" stroke-dasharray="${linkFrom===n.id?'5 4':''}"/>`:''}<circle r="31" fill="#fff" stroke="${n.col}" stroke-width="${n.kind==='s'?6:4}"/>${inner}<text y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#14181f" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.label))}</text><text y="66" text-anchor="middle" font-size="12" fill="#5b6472" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.sub,26))}</text></g>`});
@@ -1489,7 +1649,7 @@ function nodeTap(id){if(linkMode){if(!linkFrom){linkFrom=id;renderChart();render
   const l={id:uid(),a:linkFrom,b:id,label:'',style:'firm',dir:false};chartData().links.push(l);logIt('เพิ่มเส้นเชื่อมโยง',nodeName(l.a)+' — '+nodeName(l.b));save();linkFrom=null;linkMode=false;chSel={t:'link',id:l.id,fresh:true};renderChart();renderChartPanel();return}
  chSel={t:'node',id};renderChart();renderChartPanel()}
 function nodeName(id){const n=chartNodes(false).find(x=>x.id===id);return n?n.label:'?'}
-function renderChart_panelLinks(id){return chartLinks(chartNodes(false)).filter(l=>l.a===id||l.b===id).map(l=>`<div class="tli" data-lsel="${esc(l.id)}" style="grid-template-columns:1fr"><span class="tlx"><b>${esc(nodeName(l.a===id?l.b:l.a))}</b><small>${esc(l.label||'ไม่มีคำอธิบาย')}${l.auto?' · จากการผูกบุคคลกับจุด':l.style==='sus'?' · ยังไม่ยืนยัน':''}</small></span></div>`).join('')||'<p class="mut">ยังไม่มีเส้นเชื่อมโยง</p>'}
+function renderChart_panelLinks(id){return chartLinks(chartNodes(false)).filter(l=>l.a===id||l.b===id).map(l=>`<div class="tli" data-lsel="${esc(l.id)}" style="grid-template-columns:1fr"><span class="tlx"><b>${esc(nodeName(l.a===id?l.b:l.a))}</b><small>${esc(l.label||'ไม่มีคำอธิบาย')}${linkEv(l)?' · หลักฐาน: '+esc(linkEv(l)):''}${l.auto?' · จากการผูกบุคคลกับจุด':l.style==='sus'?' · ยังไม่ยืนยัน':''}</small></span></div>`).join('')||'<p class="mut">ยังไม่มีเส้นเชื่อมโยง</p>'}
 function renderChartPanel(){if(view!=='chart')return;if(chartKind==='scene')return renderSketchPanel();const h=chartData(),c=C();let body='';
  const nodes=chartNodes(false),links=chartLinks(nodes);
  if(chSel&&chSel.t==='new'||chSel&&chSel.t==='node'&&chSel.id.startsWith('n:')){const n=chSel.t==='new'?{type:'person',name:'',alias:'',detail:'',photos:[]}:h.nodes.find(x=>'n:'+x.id===chSel.id);if(!n){chSel=null;return renderChartPanel()}
@@ -1506,7 +1666,7 @@ function renderChartPanel(){if(view!=='chart')return;if(chartKind==='scene')retu
  else if(chSel&&chSel.t==='link'){const l=links.find(x=>x.id===chSel.id);if(!l){chSel=null;return renderChartPanel()}
   if(l.auto)body=`<h3 style="margin:0">${esc(nodeName(l.a))} — ${esc(nodeName(l.b))}</h3><p class="mut">เส้นนี้สร้างอัตโนมัติจากการผูกบุคคลกับจุดในหน้าแก้ไขจุด ถ้าจะลบ ให้เอาติ๊กชื่อบุคคลออกที่จุดนั้น</p>`;
   else body=`<h3 style="margin:0 0 4px">เส้นเชื่อมโยง</h3><div><b>${esc(nodeName(l.a))}</b> ${l.dir?'→':'—'} <b>${esc(nodeName(l.b))}</b></div>
-  <form id="lfrm"><label for="l_label">ความสัมพันธ์</label><input class="f" id="l_label" list="lpre" value="${esc(l.label)}" placeholder="เลือกหรือพิมพ์เอง"><datalist id="lpre">${LINK_PRESETS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <form id="lfrm"><label for="l_label">ความสัมพันธ์</label><input class="f" id="l_label" list="lpre" value="${esc(l.label)}" placeholder="เลือกหรือพิมพ์เอง"><datalist id="lpre">${LINK_PRESETS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label for="l_ev">หลักฐานที่ใช้เชื่อมโยง</label><input class="f" id="l_ev" value="${esc(l.ev||'')}" placeholder="เช่น ภาพกล้องหน้าร้าน 21:32 / CDR 28 พ.ย. / คำให้การพยาน"><label for="l_evp">อ้างอิงจุดหลักฐานบนแผนที่</label><select class="f" id="l_evp">${ptOpts(l.evp,p=>['evidence','cctv','cell','witness'].includes(p.role))}</select>
   <label>สถานะข้อมูล</label><div class="opts"><label style="--c:#343a40"><input type="radio" name="lst" value="firm" ${l.style!=='sus'?'checked':''}>ยืนยันแล้ว (เส้นทึบ)</label><label style="--c:#e67700"><input type="radio" name="lst" value="sus" ${l.style==='sus'?'checked':''}>สงสัย (เส้นประ)</label></div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="l_dir" ${l.dir?'checked':''}> แสดงลูกศรทิศทาง</label>
   <div class="acts"><button class="btn pri" type="submit">บันทึก</button><button class="btn" type="button" id="lSwap">สลับทิศ</button><button class="btn danger" type="button" id="lDel">ลบเส้น</button></div></form>`}
@@ -1532,7 +1692,7 @@ function renderChartPanel(){if(view!=='chart')return;if(chartKind==='scene')retu
  if($('#nHide'))$('#nHide').onclick=()=>{h.hidden.push(chSel.id);chSel=null;save();renderChart();renderChartPanel()};
  if($('#unhideAll'))$('#unhideAll').onclick=()=>{h.hidden=[];save();renderChart();renderChartPanel()};
  if($('#lfrm')){const l=h.links.find(x=>x.id===chSel.id);
-  $('#lfrm').onsubmit=e=>{e.preventDefault();l.label=$('#l_label').value.trim();const s=$('[name=lst]:checked');l.style=s?s.value:'firm';l.dir=$('#l_dir').checked;save();chSel=null;renderChart();renderChartPanel();toast('บันทึกแล้ว')};
+  $('#lfrm').onsubmit=e=>{e.preventDefault();l.label=$('#l_label').value.trim();l.ev=$('#l_ev').value.trim();l.evp=$('#l_evp').value;const s=$('[name=lst]:checked');l.style=s?s.value:'firm';l.dir=$('#l_dir').checked;save();chSel=null;renderChart();renderChartPanel();toast('บันทึกแล้ว')};
   $('#lSwap').onclick=()=>{[l.a,l.b]=[l.b,l.a];l.dir=true;save();renderChart();renderChartPanel()};
   $('#lDel').onclick=()=>{h.links=h.links.filter(x=>x.id!==l.id);logIt('ลบเส้นเชื่อมโยง',nodeName(l.a)+' — '+nodeName(l.b));chSel=null;save();renderChart();renderChartPanel()};
   if(chSel.fresh){chSel.fresh=false;$('#panel').classList.remove('min');setTimeout(()=>$('#l_label').focus(),30)}}}
@@ -1683,8 +1843,27 @@ function loadSample(){const c=newCase('ตัวอย่าง: ชิงทร
  c.chart={pos:{},hidden:[],nodes:[vN,phN,buyer],links:[{id:uid(),a:'s:'+sA.id,b:'s:'+sB.id,label:'ร่วมก่อเหตุ',style:'firm'},{id:uid(),a:'s:'+sA.id,b:'n:'+vN.id,label:'ใช้รถคันนี้',style:'firm',dir:true},{id:uid(),a:'n:'+vN.id,b:'p:'+c.points[5].id,label:'ทิ้งไว้ที่',style:'firm',dir:true},{id:uid(),a:'s:'+sA.id,b:'n:'+phN.id,label:'ใช้เบอร์นี้',style:'firm'},{id:uid(),a:'n:'+phN.id,b:'n:'+buyer.id,label:'โทรติดต่อหลังเกิดเหตุ',style:'sus',dir:true}]};
  const O=(k,x,y,label,num,rot,s2)=>({id:uid(),t:'obj',k,x,y,label,num:num||'',rot:rot||0,s:s2||1});
  c.sketches=[{id:uid(),name:'ผังภายในร้านทอง',w:16,h:12,north:20,items:[{id:uid(),t:'road',x1:0,y1:10.5,x2:16,y2:10.5,width:3,label:'ถนนหน้าร้าน'},{id:uid(),t:'room',x:2,y:2,w:8,h:6,label:'ร้านทอง'},O('table',5.5,4.1,'เคาน์เตอร์ / ตู้โชว์ทอง','',0,2.2),O('person',8.6,3.3,'เจ้าของร้าน'),O('door',5,8,'ประตูหน้าร้าน'),O('cctv',2.4,7.6,'กล้องในร้าน','',-45),O('casing',4.3,6.3,'ปลอกกระสุน','1'),O('casing',6.6,6.4,'ปลอกกระสุน','2'),O('foot',8.3,7,'รอยรองเท้า','3'),O('moto',10.5,10.2,'รถคนร้ายจอดรอ','',180),O('arrow',13.5,10.2,'ทางหลบหนี'),{id:uid(),t:'measure',x1:6,y1:8.7,x2:10.5,y2:9.7,label:''},{id:uid(),t:'measure',x1:4.3,y1:6.3,x2:6.6,y2:6.4,label:''}]}];
+ c.points[2].certTime='est';c.points[6].certLoc='est';
+ const todoCam=P('cctv','กล้องร้านซ่อมรถในซอย (ยังไม่ตรวจ)','',13.7279,100.5757,'อาจเห็นเส้นทางจากจุดทิ้งรถไปห้องเช่า',cam({dir:200,status:'none',owner:'ร้านซ่อมรถ (ตัวอย่าง)'}));todoCam.certLoc='est';c.points.push(todoCam);
+ c.routes.push({id:uid(),kind:'possible',title:'เส้นทางที่เป็นไปได้: เดินลัดซอยจากจุดทิ้งรถไปห้องเช่า',tStart:'',tEnd:'',desc:'ยังไม่มีภาพยืนยัน ต้องตรวจกล้องตามทาง',cert:'asm',pts:[[13.7298,100.5731],[13.7287,100.5745],[13.7276,100.5760],[13.7255,100.5779]]});
+ c.loot=[{id:uid(),name:'สร้อยคอทองคำ 2 บาท',qty:'8',unit:'เส้น',value:'520000',status:'missing',pointId:'',where:'',note:'ลายสี่เสา มีป้ายร้าน',photos:[]},{id:uid(),name:'สร้อยคอทองคำ 1 บาท',qty:'3',unit:'เส้น',value:'97500',status:'sold',pointId:'',where:'ร้านรับซื้อทองย่านบางกะปิ (ตัวอย่าง) 29 พ.ย.',note:'',photos:[]},{id:uid(),name:'สร้อยข้อมือทองคำ 1 บาท',qty:'1',unit:'เส้น',value:'32500',status:'found',pointId:c.points[6].id,where:'ตรวจค้นห้องเช่า',note:'',photos:[]}];
+ c.tasks=[{id:uid(),key:'',title:'ออกหมายเรียกเจ้าของร้านรับซื้อทอง',kind:'summons',owner:'ร.ต.อ. ตัวอย่าง',due:'2026-11-30',done:false,note:'',pointId:''},{id:uid(),key:'',title:'ขอข้อมูล CDR เบอร์ 080-555-1234',kind:'records',owner:'',due:'2026-12-05',done:false,note:'',pointId:''},{id:uid(),key:'',title:'เก็บภาพกล้องหน้าร้านสะดวกซื้อ',kind:'cctv',owner:'ด.ต. ตัวอย่าง',due:'2026-11-29',done:true,note:'ได้ไฟล์แล้ว',pointId:c.points[0].id}];
+ c.chart.links[3].ev='ข้อมูลผู้ใช้บริการจากค่ายมือถือ (ตัวอย่าง)';c.chart.links[1].evp=c.points[0].id;
  db.cases.push(c);view='tl';switchCase(c.id);toast('เพิ่มคดีตัวอย่างแล้ว ลองกด ▶ พรีเซนต์')}
 
+
+/* ---------- save as self-contained file ---------- */
+let fileH=null;
+function buildHtml(){const c=JSON.parse(JSON.stringify(C()));c._pre=Date.now().toString(36);const data=JSON.stringify({format:'case-map',version:4,case:c}).replace(/<\//g,'<\\/');
+ let h=SRC0.replace(/<script type="application\/json" id="preCase">[\s\S]*?<\/script>\n?/,'');
+ const i=h.indexOf('</head>');h=h.slice(0,i)+'<script type="application/json" id="preCase">'+data+'<\/script>\n'+h.slice(i);
+ const ci=db.cases.findIndex(x=>x.id===c.id);if(ci>=0){db.cases[ci]._pre=c._pre;save()}return h}
+async function saveFile(asNew){if(!C())return;const html=buildHtml();const name=(C().name||'คดี').replace(/[\\/:*?"<>|]/g,'').trim().slice(0,60)+'.html';
+ if(window.showSaveFilePicker){try{if(!fileH||asNew)fileH=await window.showSaveFilePicker({suggestedName:name,types:[{description:'ไฟล์คดี (HTML)',accept:{'text/html':['.html']}}]});const w=await fileH.createWritable();await w.write(html);await w.close();logIt('บันทึกเป็นไฟล์',fileH.name);save();toast('บันทึกแล้ว: '+fileH.name+' (เปิดไฟล์นี้เพื่อทำต่อได้)');return}catch(e){if(e&&e.name==='AbortError')return;fileH=null}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);logIt('บันทึกเป็นไฟล์',name);save();toast('บันทึกไฟล์ '+name+' ไว้ในโฟลเดอร์ดาวน์โหลดแล้ว')}
+$('#saveBtn').onclick=e=>saveFile(e.shiftKey);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='s'){e.preventDefault();saveFile(e.shiftKey)}});
+$('#timeBtn').onclick=()=>scrubT==null?openScrub():closeScrub();
 load();renderCaseSel();renderMap();renderPanel();fitAll();netBadge();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}

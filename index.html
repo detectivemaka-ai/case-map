@@ -1264,7 +1264,10 @@ function v6fix(c){const S=v=>String(v??'');
 
 let possibleNext=false;
 /* ---------- map ---------- */
-const osm=new CachedLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{ck:'carto',subdomains:'abcd',maxZoom:20,crossOrigin:true,attribution:'&copy; OpenStreetMap &copy; CARTO'});
+const OSM_URL='https://tile.openstreetmap.org/{z}/{x}/{y}.png',ESRI_ST='https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',ATT_OSM='&copy; OpenStreetMap contributors',ATT_ESRI='แผนที่ &copy; Esri';
+const useEsri=!/^https?:$/.test(location.protocol);
+const osm=new CachedLayer(useEsri?ESRI_ST:OSM_URL,{ck:useEsri?'esriSt':'osm',maxZoom:19,crossOrigin:true,attribution:useEsri?ATT_ESRI:ATT_OSM});
+{let bad=0,good=0;osm.on('tileload',()=>good++);osm.on('tileerror',()=>{if(++bad>=3&&!good&&osm.options.ck==='osm'){osm.options.ck='esriSt';try{map.attributionControl.removeAttribution(ATT_OSM).addAttribution(ATT_ESRI)}catch(e){}osm.options.attribution=ATT_ESRI;osm.setUrl(ESRI_ST)}})}
 const sat=L.layerGroup([
  new CachedLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{ck:'sat',maxZoom:19,crossOrigin:true,attribution:'ภาพดาวเทียม &copy; Esri'}),
  new CachedLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{ck:'satT',maxZoom:19,crossOrigin:true,opacity:.75}),

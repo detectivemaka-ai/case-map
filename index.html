@@ -1599,11 +1599,11 @@ function chartNodes(priv){const c=C(),h=chartData(),out=[];
  c.suspects.forEach(s=>{const t=SUS[s.status]||SUS.sus;out.push({id:'s:'+s.id,kind:'s',o:s,label:susName(s,priv),sub:t[0],col:t[1],photo:s.photos[0],letter:susCode(s).slice(-1)})});
  c.points.forEach(p=>{const r=ROLES[p.role]||ROLES.other;out.push({id:'p:'+p.id,kind:'p',o:p,label:p.title||r[0],sub:r[0]+(p.time?' · '+fmtClock(p.time):''),col:r[1],glyph:r[2],photo:p.role==='cctv'||p.role==='evidence'?p.photos[0]:null})});
  h.nodes.forEach(n=>{const t=NT[n.type]||NT.other;let label=n.name||t[0];if(priv){if(n.type==='person')label=n.alias||'บุคคลที่เกี่ยวข้อง';if(n.type==='phone'||n.type==='account')label=mask(n.name)}out.push({id:'n:'+n.id,kind:'n',o:n,label,sub:(NROLE[n.role]&&n.role!=='none'?NROLE[n.role][0]+' · ':'')+t[0],col:t[1],glyph:t[2],photo:n.photos&&n.photos[0]})});
- return out.filter(n=>!h.hidden.includes(n.id))}
+ return out.filter(n=>!h.hidden.includes(n.id)&&nodePass(n))}
 function chartLinks(nodes){const c=C(),h=chartData(),ids=new Set(nodes.map(n=>n.id)),out=[];
  c.points.forEach(p=>(p.suspectIds||[]).forEach(sid=>out.push({id:'a:'+sid+':'+p.id,a:'s:'+sid,b:'p:'+p.id,label:p.role==='suspect'?'ที่พัก':'พบเห็นที่',style:'auto',auto:true})));
- h.links.forEach(l=>out.push(l));
- return out.filter(l=>ids.has(l.a)&&ids.has(l.b))}
+ h.links.forEach(l=>out.push(l));txLinks().forEach(l=>out.push(l));
+ return out.filter(l=>ids.has(l.a)&&ids.has(l.b)&&linkPass(l))}
 function ensurePos(nodes,links){const h=chartData();let miss=nodes.filter(n=>!h.pos[n.id]);if(!miss.length)return;
  const fresh=miss.length>nodes.length/2;
  miss.forEach((n,i)=>{const nb=links.find(l=>(l.a===n.id&&h.pos[l.b])||(l.b===n.id&&h.pos[l.a]));const base=nb?h.pos[nb.a===n.id?nb.b:nb.a]:{x:0,y:0};const a=i*2.4;const r=nb?140:220+i*6;h.pos[n.id]={x:base.x+Math.cos(a)*r,y:base.y+Math.sin(a)*r}});
@@ -1616,15 +1616,15 @@ function layout(nodes,links,quiet){const h=chartData(),P=nodes.map(n=>h.pos[n.id
   P.forEach((p,i)=>{F[i].x-=p.x*.25;F[i].y-=p.y*.25;const m=Math.hypot(F[i].x,F[i].y)||1;p.x+=F[i].x/m*Math.min(m,temp);p.y+=F[i].y/m*Math.min(m,temp)})}
  if(!quiet){save();renderChart();fitChart()}}
 const trunc=(s,n=20)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s};
-function chartMarkup(priv,forExport){const nodes=chartNodes(priv),links=chartLinks(nodes);ensurePos(nodes,links);const h=chartData(),P=id=>h.pos[id];
- let L='',N='',i=0;
- links.forEach(l=>{const a=P(l.a),b=P(l.b);let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;const ux=dx/d,uy=dy/d,x1=a.x+ux*34,y1=a.y+uy*34,x2=b.x-ux*(l.dir?40:34),y2=b.y-uy*(l.dir?40:34);
-  const on=!forExport&&chSel&&chSel.t==='link'&&chSel.id===l.id,col=hiLC(l,forExport)||(l.auto?'#9aa3b2':(on?'#1c64f2':'#343a40')),dash=l.auto?'3 6':(l.style==='sus'?'9 7':'');
+function chartMarkup(priv,forExport){if(chView==='seq')return seqMarkup(priv,forExport);let nodes=chartNodes(priv);const links=chartLinks(nodes);if(chFilt&&chFilt.hideIso){const u=new Set();links.forEach(l=>{u.add(l.a);u.add(l.b)});nodes=nodes.filter(n=>u.has(n.id))}ensurePos(nodes,links);const h=chartData(),P=id=>h.pos[id];
+ let L='',N='',i=0;const SC=nodeScaler(links,h);
+ links.forEach(l=>{const a=P(l.a),b=P(l.b);let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;const ux=dx/d,uy=dy/d,x1=a.x+ux*34*SC(l.a),y1=a.y+uy*34*SC(l.a),x2=b.x-ux*(l.dir?40:34)*SC(l.b),y2=b.y-uy*(l.dir?40:34)*SC(l.b);
+  const on=!forExport&&chSel&&chSel.t==='link'&&chSel.id===l.id,col=hiLC(l,forExport)||(l.auto?'#9aa3b2':(on?'#1c64f2':l.col||'#343a40')),dash=l.auto?'3 6':(l.style==='sus'?'9 7':'');
   const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
-  L+=`<g${hiLA(l,forExport)}${forExport?'':` data-link="${esc(l.id)}" style="cursor:pointer"`}><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${on||hiLC(l,forExport)?4.5:l.auto?2:2.6}" ${dash?`stroke-dasharray="${dash}"`:''} ${l.dir?`marker-end="url(#ah${on?'b':''})"`:''}/>${forExport?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="16"/>`}${l.label?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="-6" text-anchor="middle" font-size="13" font-weight="600" fill="${l.auto?'#6c757d':'#14181f'}" stroke="#f8f9fa" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}${l.t?' · '+esc(shortT(l.t)):''}</text>`:''}${linkEv(l)?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="${l.label?12:-6}" text-anchor="middle" font-size="11" font-weight="600" fill="#1c64f2" stroke="#f8f9fa" stroke-width="4" paint-order="stroke" stroke-linejoin="round">หลักฐาน: ${esc(trunc(linkEv(l),30))}</text>`:''}</g>`});
+  L+=`<g${hiLA(l,forExport)}${forExport?'':` data-link="${esc(l.id)}" style="cursor:pointer"`}><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${on||hiLC(l,forExport)?Math.max(4.5,l.w||0):l.w||(l.auto?2:2.6)}" ${dash?`stroke-dasharray="${dash}"`:''} ${l.dir?`marker-end="url(#ah${on?'b':''})"`:''}/>${forExport?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="16"/>`}${l.label?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="-6" text-anchor="middle" font-size="13" font-weight="600" fill="${l.auto?'#6c757d':'#14181f'}" stroke="#f8f9fa" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}${l.t?' · '+esc(shortT(l.t)):''}</text>`:''}${linkEv(l)?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="${l.label?12:-6}" text-anchor="middle" font-size="11" font-weight="600" fill="#1c64f2" stroke="#f8f9fa" stroke-width="4" paint-order="stroke" stroke-linejoin="round">หลักฐาน: ${esc(trunc(linkEv(l),30))}</text>`:''}</g>`});
  nodes.forEach(n=>{const p=P(n.id),on=!forExport&&((chSel&&chSel.t==='node'&&chSel.id===n.id)||linkFrom===n.id);i++;
   const inner=n.photo?`<clipPath id="cc${i}"><circle r="27"/></clipPath><image href="${esc(n.photo)}" x="-27" y="-27" width="54" height="54" clip-path="url(#cc${i})" preserveAspectRatio="xMidYMid slice"/>`:(n.glyph?`<g transform="translate(-24,-24) scale(1.5)" fill="${n.col}" stroke="${n.col}" stroke-width="0">${n.glyph}</g>`:`<text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="${n.col}">${esc(n.letter||'?')}</text>`);
-  N+=`<g class="nd" data-id="${esc(n.id)}"${hiNA(n,forExport)} transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" style="cursor:${forExport?'default':'grab'}">${on?`<circle r="38" fill="none" stroke="${linkFrom===n.id?'#d62828':'#1c64f2'}" stroke-width="3" stroke-dasharray="${linkFrom===n.id?'5 4':''}"/>`:''}${hiNR(n,forExport)}${nRing(n)}<circle r="31" fill="#fff" stroke="${n.col}" stroke-width="${n.kind==='s'?6:4}"${nDash(n)}/>${inner}${nBadge(n)}<text y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#14181f" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.label))}</text><text y="66" text-anchor="middle" font-size="12" fill="#5b6472" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.sub,26))}</text></g>`});
+  N+=`<g class="nd" data-id="${esc(n.id)}"${hiNA(n,forExport)} transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(${SC(n.id).toFixed(2)})" style="cursor:${forExport?'default':'grab'}">${on?`<circle r="38" fill="none" stroke="${linkFrom===n.id?'#d62828':'#1c64f2'}" stroke-width="3" stroke-dasharray="${linkFrom===n.id?'5 4':''}"/>`:''}${hiNR(n,forExport)}${nRing(n)}<circle r="31" fill="#fff" stroke="${n.col}" stroke-width="${n.kind==='s'?6:4}"${nDash(n)}/>${inner}${nBadge(n)}<text y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#14181f" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.label))}</text><text y="66" text-anchor="middle" font-size="12" fill="#5b6472" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.sub,26))}</text></g>`});
  const xs=nodes.map(n=>P(n.id).x),ys=nodes.map(n=>P(n.id).y);
  const bb=nodes.length?{x:Math.min(...xs)-110,y:Math.min(...ys)-60,w:Math.max(...xs)-Math.min(...xs)+220,h:Math.max(...ys)-Math.min(...ys)+150}:{x:-200,y:-150,w:400,h:300};
  const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="#343a40"/></marker><marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="#1c64f2"/></marker></defs>`;
@@ -1670,7 +1670,7 @@ function renderChartPanel(){if(view!=='chart')return;if(chartKind==='scene')retu
   <div class="acts" style="margin-top:4px"><button class="btn sm" id="nOpen">${n.kind==='s'?'เปิดข้อมูลบุคคล':'เปิดบนแผนที่'}</button><button class="btn sm" id="nLink">เชื่อมโยงจากโหนดนี้</button><button class="btn sm" id="nHide">ซ่อนจากแผนผัง</button></div>
   <div class="sec"><h3>ความเชื่อมโยง</h3>${renderChart_panelLinks(n.id)}</div>`}
  else if(chSel&&chSel.t==='link'){const l=links.find(x=>x.id===chSel.id);if(!l){chSel=null;return renderChartPanel()}
-  if(l.auto)body=`<h3 style="margin:0">${esc(nodeName(l.a))} — ${esc(nodeName(l.b))}</h3><p class="mut">เส้นนี้สร้างอัตโนมัติจากการผูกบุคคลกับจุดในหน้าแก้ไขจุด ถ้าจะลบ ให้เอาติ๊กชื่อบุคคลออกที่จุดนั้น</p>`;
+  if(l.tx)body=txLinkHtml(l);else if(l.auto)body=`<h3 style="margin:0">${esc(nodeName(l.a))} — ${esc(nodeName(l.b))}</h3><p class="mut">เส้นนี้สร้างอัตโนมัติจากการผูกบุคคลกับจุดในหน้าแก้ไขจุด ถ้าจะลบ ให้เอาติ๊กชื่อบุคคลออกที่จุดนั้น</p>`;
   else body=`<h3 style="margin:0 0 4px">เส้นเชื่อมโยง</h3><div><b>${esc(nodeName(l.a))}</b> ${l.dir?'→':'—'} <b>${esc(nodeName(l.b))}</b></div>
   <form id="lfrm"><label for="l_label">ความสัมพันธ์</label><input class="f" id="l_label" list="lpre" value="${esc(l.label)}" placeholder="เลือกหรือพิมพ์เอง"><datalist id="lpre">${LINK_PRESETS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label for="l_ev">หลักฐานที่ใช้เชื่อมโยง</label><input class="f" id="l_ev" value="${esc(l.ev||'')}" placeholder="เช่น ภาพกล้องหน้าร้าน 21:32 / CDR 28 พ.ย. / คำให้การพยาน"><label for="l_evp">อ้างอิงจุดหลักฐานบนแผนที่</label><select class="f" id="l_evp">${ptOpts(l.evp,p=>['evidence','cctv','cell','witness'].includes(p.role))}</select><label for="l_t">วันเวลาที่เกิดความสัมพันธ์ (ถ้ามี)</label><input class="f" type="datetime-local" id="l_t" value="${esc(l.t||'')}">
   <label>สถานะข้อมูล</label><div class="opts"><label style="--c:#343a40"><input type="radio" name="lst" value="firm" ${l.style!=='sus'?'checked':''}>ยืนยันแล้ว (เส้นทึบ)</label><label style="--c:#e67700"><input type="radio" name="lst" value="sus" ${l.style==='sus'?'checked':''}>สงสัย (เส้นประ)</label></div>
@@ -2064,6 +2064,150 @@ function exportLinkChartCsv(priv){const nodes=chartNodes(priv),links=chartLinks(
  links.forEach(l=>{const a=key.get(l.a),b=key.get(l.b);if(!a||!b||a===b)return;rows.push(['เส้น','','','',a,b,cut(l.label||'เกี่ยวข้อง',80),cut(priv?'':linkEv(l),200),join([l.auto?'จากการผูกบุคคลกับจุดในแผนที่คดี':'',l.style==='sus'?'ยังไม่ยืนยัน':'ยืนยันแล้ว',l.dir?'':'ไม่ระบุทิศทาง']),lcDate(l.t),l.style==='sus'?'pending':'reviewed'])});
  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
  download(fname('linkchart.csv'),new Blob(['﻿',csv,'\r\n'],{type:'text/csv;charset=utf-8'}));logIt('ส่งออกตาราง Link Chart',(priv?'ซ่อนข้อมูลส่วนตัว':'ข้อมูลเต็ม')+' · '+(rows.length-1)+' แถว');toast('ดาวน์โหลด CSV แล้ว')}
+/* ---------- v9: i2-style tools (call / money import, timeline view, histogram, search & filter, sizing) ---------- */
+let chFilt=null,chView='net',txDraft=null,chTxK='call',chHistM='day',txDelArm=null,txMemo=null;
+const TXK={call:['การโทร','#0ca678'],money:['โอนเงิน','#e67700'],msg:['ข้อความ / แชท','#7048e8']};
+const NCAT={person:'บุคคล',phone:'โทรศัพท์',account:'บัญชี / การเงิน',vehicle:'ยานพาหนะ',place:'สถานที่ / จุดในคดี',item:'สิ่งของ / หลักฐาน',other:'องค์กร / อื่น ๆ'};
+const catOf=n=>n.kind==='s'?'person':n.kind==='p'?'place':({person:'person',phone:'phone',account:'account',vehicle:'vehicle',place:'place',item:'item'}[n.o.type]||'other');
+const fmtSec=s=>{s=Math.round(+s||0);return s>=3600?Math.floor(s/3600)+' ชม. '+Math.round(s%3600/60)+' นาที':s>=60?Math.round(s/60)+' นาที':s+' วินาที'};
+const fmtAmt=v=>(+v||0).toLocaleString('th-TH',{maximumFractionDigits:2})+' บ.';
+function tOk(t){if(!chFilt||(!chFilt.from&&!chFilt.to))return true;if(!t)return !chFilt.timedOnly;const s=String(t).slice(0,16);return (!chFilt.from||s>=chFilt.from)&&(!chFilt.to||s<=chFilt.to+'T23:59')}
+function nodePass(n){return !chFilt||!chFilt.cats||!chFilt.cats.length||chFilt.cats.includes(catOf(n))}
+function linkPass(l){if(!chFilt)return true;if(l.tx)return true;if(chFilt.firm&&l.style==='sus')return false;return tOk(l.t)}
+const pairOf=(a,b)=>a<b?a+'|'+b:b+'|'+a,txId=x=>'x:'+x.k+':'+pairOf(x.a,x.b);
+function txLinks(){const h=chartData(),tx=h.tx||[];if(!tx.length||(chFilt&&chFilt.noTx))return [];
+ const key=C().id+'|'+tx.length+'|'+(tx.length?tx[tx.length-1].id:'')+'|'+JSON.stringify(chFilt);if(txMemo&&txMemo.key===key)return txMemo.out;
+ const g=new Map();tx.forEach(x=>{if(!tOk(x.t))return;const id=txId(x);let l=g.get(id);if(!l){const [a,b]=x.a<x.b?[x.a,x.b]:[x.b,x.a];l={id,a,b,tx:true,k:x.k,n:0,ab:0,ba:0,amt:0,dur:0,first:'',last:'',src:new Set(),style:'firm'};g.set(id,l)}
+  l.n++;x.a===l.a?l.ab++:l.ba++;l.amt+=+x.amt||0;l.dur+=+x.dur||0;if(x.t){if(!l.first||x.t<l.first)l.first=x.t;if(!l.last||x.t>l.last)l.last=x.t}const b=(h.txb||[]).find(y=>y.id===x.batch);if(b)l.src.add(b.name)});
+ const out=[...g.values()].map(l=>{if(!l.ab){[l.a,l.b]=[l.b,l.a];l.ab=l.ba;l.ba=0}const both=l.ab&&l.ba;l.dir=!both;
+  l.label=(l.k==='money'?'โอน ':l.k==='msg'?'ข้อความ ':'โทร ')+l.n+' ครั้ง'+(both?' ⇄':'')+(l.k==='money'&&l.amt?' · '+fmtAmt(l.amt):l.k==='call'&&l.dur?' · '+fmtSec(l.dur):'');
+  l.col=TXK[l.k][1];l.w=Math.min(9,2.4+Math.log2(l.n)*1.4);l.ev='นำเข้า: '+[...l.src].join(', ');l.t=l.last;return l});
+ txMemo={key,out};return out}
+function nodeScaler(links,h){if(!h.size)return ()=>1;const D2={};links.forEach(l=>{const w=l.n||1;D2[l.a]=(D2[l.a]||0)+w;D2[l.b]=(D2[l.b]||0)+w});const mx=Math.max(1,...Object.values(D2));return id=>0.8+0.75*Math.sqrt((D2[id]||0)/mx)}
+/* ---- search & filter ---- */
+function nodeText(n){const o=n.o||{};return [n.label,n.sub,o.name,o.alias,o.title,o.desc,o.detail,o.phone,o.idNo,o.plate,o.address,o.note,...Object.values(o.info||{})].filter(Boolean).join(' ').toLowerCase()}
+function searchHits(q){q=String(q||'').trim().toLowerCase();if(!q)return [];const qd=q.replace(/\D/g,'');return chartNodes(false).filter(n=>{const t=nodeText(n);return t.includes(q)||(qd.length>=4&&t.replace(/\D/g,'').includes(qd))})}
+function applySearch(){const hits=chFilt&&chFilt.q?searchHits(chFilt.q):[];if(chFilt&&chFilt.q){chHi={dim:true,n:new Map(hits.map(n=>[n.id,{c:'#1c64f2'}])),l:new Map()}}else if(chHi&&chHi.search)chHi=null;if(chHi&&chFilt&&chFilt.q)chHi.search=true;return hits}
+function filtSet(f){const on=f&&(f.from||f.to||f.firm||f.hideIso||f.noTx||(f.cats&&f.cats.length)||f.q);chFilt=on?f:null;txMemo=null;applySearch();renderChart();renderChartPanel()}
+function filtBanner(){if(!chFilt)return '';const p=[];if(chFilt.from||chFilt.to)p.push('ช่วง '+(chFilt.from?fmtD(chFilt.from):'…')+' ถึง '+(chFilt.to?fmtD(chFilt.to):'…'));if(chFilt.cats&&chFilt.cats.length)p.push(chFilt.cats.map(c=>NCAT[c]).join(', '));if(chFilt.firm)p.push('เฉพาะเส้นยืนยัน');if(chFilt.noTx)p.push('ซ่อนการโทร/โอน');if(chFilt.hideIso)p.push('ซ่อนรายการโดดเดี่ยว');if(chFilt.q)p.push('ค้นหา "'+chFilt.q+'"');
+ return `<div class="hint" style="border-color:#e67700;background:color-mix(in srgb,#e67700 9%,var(--card))"><b>กำลังกรอง:</b> ${esc(p.join(' · '))} <button class="btn sm" id="fClr" style="margin-left:6px">ล้างตัวกรอง</button></div>`}
+const fmtD=d=>{const x=new Date(String(d).slice(0,10)+'T12:00');return isNaN(x)?d:x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})};
+/* ---- CSV / call & money import ---- */
+function csvRows(text){text=String(text||'').replace(/^﻿/,'');const first=text.split(/\r?\n/)[0]||'',cnt=c=>first.split(c).length,dl=[',',';','\t'].sort((a,b)=>cnt(b)-cnt(a))[0];const rows=[];let row=[],cur='',q=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"')q=true;else if(ch===dl){row.push(cur);cur=''}else if(ch==='\n'){row.push(cur.replace(/\r$/,''));rows.push(row);row=[];cur=''}else cur+=ch}
+ if(cur||row.length){row.push(cur.replace(/\r$/,''));rows.push(row)}return rows.filter(r=>r.some(x=>String(x).trim()))}
+function guessMap(head,k){const H=head.map(x=>String(x).toLowerCase().trim()),used=new Set(),pick=re=>{const i=H.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i>=0)used.add(i);return i};
+ const from=pick(/ต้นทาง|ผู้โทร|ผู้โอน|จากบัญชี|บัญชีผู้โอน|^from|caller|calling|a[_ -]?(no|num|party)|origin|msisdn/);
+ const to=pick(/ปลายทาง|ผู้รับ|คู่สาย|เข้าบัญชี|บัญชีผู้รับ|^to|called|b[_ -]?(no|num|party)|destination|recipient/);
+ const date=pick(/วันที่|วัน\/เวลา|วันเวลา|date|start/);const time=pick(/^เวลา|time/);
+ const val=pick(k==='money'?/จำนวนเงิน|ยอด|amount|withdraw|deposit|เงิน/:/ระยะ|นาน|duration|วินาที|sec|dur/);return {from,to,date,time,val}}
+function parseDT(d,t){const s=(String(d||'')+' '+String(t||'')).trim();let y,m,dd,hh='00',mi='00',r;
+ if((r=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)))[y,m,dd]=[+r[1],r[2],r[3]];else if((r=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))){[dd,m]=[r[1],r[2]];y=+r[3];if(r[3].length===2)y+=y>=50?2500:2000}else return '';
+ if(y>2400)y-=543;const tm=s.slice(r[0].length).match(/(\d{1,2})[:.](\d{2})/);if(tm){hh=tm[1].padStart(2,'0');mi=tm[2]}
+ if(+m<1||+m>12||+dd<1||+dd>31||+hh>23||+mi>59)return '';return `${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}T${hh}:${mi}`}
+function parseDur(v){v=String(v||'').trim();let r;if(/^\d+(\.\d+)?$/.test(v))return +v;if((r=v.match(/^(\d+):(\d{2})(?::(\d{2}))?$/)))return r[3]!=null?(+r[1])*3600+(+r[2])*60+(+r[3]):(+r[1])*60+(+r[2]);return 0}
+function valKey(v){const s=String(v||'').trim();if(!s)return '';if(/^[\d\s\-+().]+$/.test(s)){let d=s.replace(/\D/g,'');if(d.length===11&&d.startsWith('66'))d='0'+d.slice(2);return d.length>=4?'d:'+d:''}const k=normK(s);return k.length>=3?'t:'+k:''}
+function nodeIndex(){const m=new Map(),f=chFilt;chFilt=null;chartNodes(false).filter(n=>n.kind!=='p').forEach(n=>{const o=n.o;[o.name,o.phone,o.idNo,o.plate,...Object.values(o.info||{})].forEach(v=>String(v||'').split(/[,\/;]|\s{2,}/).forEach(p=>{const k=valKey(p);if(k&&!m.has(k))m.set(k,n.id)}))});chFilt=f;return m}
+function txParse(r,d){const M=d.map,g=i=>i>=0?String(r[i]??'').trim():'';const a=g(M.from),b=g(M.to);if(!a||!b)return null;const v=g(M.val);
+ return {a,b,t:parseDT(g(M.date),M.time>=0&&M.time!==M.date?g(M.time):''),amt:d.k==='money'?(parseFloat(v.replace(/[^\d.\-]/g,''))||0):0,dur:d.k==='call'?parseDur(v):0}}
+async function txReadFile(f){const buf=await f.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-874').decode(buf)}return t}
+function txLoad(text,name){const rows=csvRows(text);if(rows.length<2)return toast('ไม่พบข้อมูล ต้องมีหัวคอลัมน์และอย่างน้อย 1 แถว');if(rows.length>5001)return toast('นำเข้าได้ครั้งละไม่เกิน 5,000 แถว แบ่งไฟล์ก่อน');
+ txDraft={name:String(name||'ข้อมูลที่วาง').slice(0,80),head:rows[0],rows:rows.slice(1),k:chTxK,map:guessMap(rows[0],chTxK)};renderChartPanel()}
+function txCommit(){const d=txDraft,h=chartData();if(!d)return;if(d.map.from<0||d.map.to<0)return toast('เลือกคอลัมน์ต้นทางและปลายทางก่อน');h.tx=h.tx||[];h.txb=h.txb||[];if(h.tx.length+d.rows.length>20000)return toast('ข้อมูลรวมเกิน 20,000 รายการ');
+ const idx=nodeIndex(),bid=uid();let made=0,ok=0,bad=0,noT=0;
+ const res=v=>{const k=valKey(v);if(!k)return null;if(idx.has(k))return idx.get(k);const n={id:uid(),type:d.k==='money'?'account':'phone',name:String(v).trim().slice(0,60),alias:'',detail:'สร้างจากการนำเข้า '+d.name,photos:[],role:'none',info:{},batch:bid};h.nodes.push(n);idx.set(k,'n:'+n.id);made++;return 'n:'+n.id};
+ d.rows.forEach(r=>{const p=txParse(r,d);if(!p){bad++;return}const a=res(p.a),b=res(p.b);if(!a||!b||a===b){bad++;return}if(!p.t)noT++;h.tx.push({id:uid(),a,b,t:p.t,k:d.k,amt:p.amt,dur:p.dur,batch:bid});ok++});
+ h.txb.push({id:bid,name:d.name,k:d.k,n:ok,made,at:localNow()});txMemo=null;logIt('นำเข้าข้อมูล'+TXK[d.k][0],d.name+' · '+ok+' รายการ');save();txDraft=null;renderChart();fitChart();renderChartPanel();
+ toast(`นำเข้า ${ok} รายการ · สร้างรายการใหม่ ${made}`+(bad?` · ข้าม ${bad} แถว`:'')+(noT?` · ไม่มีวันเวลา ${noT}`:''))}
+function txDelBatch(bid){const h=chartData();h.tx=(h.tx||[]).filter(x=>x.batch!==bid);const used=new Set();h.tx.forEach(x=>{used.add(x.a);used.add(x.b)});h.links.forEach(l=>{used.add(l.a);used.add(l.b)});
+ h.nodes=h.nodes.filter(n=>{const keep=n.batch!==bid||used.has('n:'+n.id);if(!keep)delete h.pos['n:'+n.id];return keep});const b=(h.txb||[]).find(x=>x.id===bid);h.txb=(h.txb||[]).filter(x=>x.id!==bid);txMemo=null;if(b)logIt('ลบชุดข้อมูลที่นำเข้า',b.name);save();renderChart();renderChartPanel();toast('ลบชุดข้อมูลแล้ว')}
+function txSample(){const call=chTxK!=='money',rows=call?[['เบอร์ต้นทาง','เบอร์ปลายทาง','วันที่','เวลา','ระยะเวลา (วินาที)'],['080-000-0001','080-000-0002','23/11/2569','21:15','95'],['080-000-0002','080-000-0001','24/11/2569','06:40','30'],['080-000-0001','080-000-0003','24/11/2569','07:05','210']]:[['บัญชีผู้โอน','บัญชีผู้รับ','วันที่','เวลา','จำนวนเงิน'],['000-0-00001-1','000-0-00002-2','25/11/2569','10:20','15,000'],['000-0-00002-2','000-0-00003-3','25/11/2569','13:45','12,000']];
+ download(call?'ตัวอย่าง-CDR.csv':'ตัวอย่าง-สเตทเมนต์.csv',new Blob(['﻿',rows.map(r=>r.map(v=>'"'+v+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))}
+function txLinkHtml(l){const h=chartData(),rec=(h.tx||[]).filter(x=>txId(x)===l.id&&tOk(x.t)).sort((x,y)=>String(x.t).localeCompare(String(y.t)));
+ const row=x=>`<div style="display:grid;grid-template-columns:auto 1fr auto;gap:8px;font-size:13.5px;padding:3px 0;border-bottom:1px solid var(--line)"><span>${esc(x.t?shortT(x.t):'ไม่มีเวลา')}</span><span>${esc(trunc(nodeName(x.a),16))} → ${esc(trunc(nodeName(x.b),16))}</span><span>${x.k==='money'?esc(fmtAmt(x.amt)):x.dur?esc(fmtSec(x.dur)):''}</span></div>`;
+ return `<h3 style="margin:0 0 4px">${esc(TXK[l.k][0])}: ${esc(nodeName(l.a))} ${l.dir?'→':'⇄'} ${esc(nodeName(l.b))}</h3>
+ <div class="stats"><div><b>${l.n}</b><span>ครั้ง</span></div><div><b>${l.k==='money'?esc(fmtAmt(l.amt)):esc(fmtSec(l.dur))}</b><span>${l.k==='money'?'ยอดรวม':'เวลารวม'}</span></div><div><b>${l.ab}/${l.ba}</b><span>ไป / กลับ</span></div></div>
+ <p class="mut" style="font-size:13px;margin:0 0 6px">${l.first?'ครั้งแรก '+esc(shortT(l.first))+' · ล่าสุด '+esc(shortT(l.last))+' · ':''}${esc(l.ev)}</p>
+ ${rec.slice(0,100).map(row).join('')}${rec.length>100?`<p class="mut">แสดง 100 จาก ${rec.length} รายการ</p>`:''}
+ <p class="mut" style="font-size:13px">เส้นนี้สร้างจากข้อมูลที่นำเข้า แก้ไขโดยลบชุดข้อมูลแล้วนำเข้าใหม่ (วิเคราะห์ → นำเข้า CDR / สเตทเมนต์)</p>`}
+/* ---- timeline (sequence) view ---- */
+function seqEvents(priv){const nodes=chartNodes(priv),ids=new Set(nodes.map(n=>n.id)),h=chartData(),ev=[];
+ if(!(chFilt&&chFilt.noTx))(h.tx||[]).forEach(x=>{if(x.t&&ids.has(x.a)&&ids.has(x.b)&&tOk(x.t))ev.push({t:x.t,a:x.a,b:x.b,k:x.k,lab:x.k==='money'?fmtAmt(x.amt):x.dur?fmtSec(x.dur):TXK[x.k][0],lid:txId(x),col:TXK[x.k][1]})});
+ chartLinks(nodes).forEach(l=>{if(!l.tx&&l.t)ev.push({t:l.t,a:l.a,b:l.b,lab:l.label||'เกี่ยวข้อง',lid:l.id,col:l.style==='sus'?'#e67700':'#343a40',dash:l.style==='sus'})});
+ C().points.forEach(p=>{if(!p.time||!tOk(p.time)||!ids.has('p:'+p.id))return;const lanes=(p.suspectIds||[]).map(s=>'s:'+s).filter(x=>ids.has(x));ev.push({t:p.time,a:lanes[0]||'@case',lanes:lanes.length?lanes:['@case'],lab:p.title||(ROLES[p.role]||ROLES.other)[0],col:(ROLES[p.role]||ROLES.other)[1],pt:p})});
+ return {nodes,ev:ev.sort((x,y)=>String(x.t).localeCompare(String(y.t))).slice(0,1500)}}
+function seqMarkup(priv,forExport){const {nodes,ev}=seqEvents(priv),NM=new Map(nodes.map(n=>[n.id,n])),lanes=[],seen=new Set(),add=id=>{if(!seen.has(id)){seen.add(id);lanes.push(id)}};
+ if(ev.some(e=>e.lanes&&e.lanes.includes('@case')))add('@case');nodes.filter(n=>n.kind==='s').forEach(n=>{if(ev.some(e=>e.a===n.id||e.b===n.id||(e.lanes||[]).includes(n.id)))add(n.id)});ev.forEach(e=>{(e.lanes||[e.a,e.b]).forEach(add)});
+ const LW=250,TOP=96,GAP=66,Y=id=>TOP+lanes.indexOf(id)*GAP,defs=`<defs><marker id="sah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="#495057"/></marker></defs>`;
+ if(!ev.length){return {html:`<text x="0" y="0" text-anchor="middle" font-size="18" fill="#5b6472">ยังไม่มีเหตุการณ์ที่มีวันเวลา ใส่วันเวลาให้เส้นเชื่อมโยง หรือจุดในคดี หรือนำเข้า CDR / สเตทเมนต์</text>`,bb:{x:-420,y:-60,w:840,h:120},nodes:[1],links:[]}}
+ const ms=ev.map(e=>D(e.t)?D(e.t).getTime():0),t0=Math.min(...ms),t1=Math.max(...ms),W=Math.max(900,Math.min(9000,ev.length*44)),xs=[];
+ ev.forEach((e,i)=>{let x=LW+40+(t1>t0?(ms[i]-t0)/(t1-t0)*W:i*44);if(i&&x<xs[i-1]+30)x=xs[i-1]+30;xs.push(x)});
+ const right=Math.max(...xs)+90,bottom=TOP+(lanes.length-1)*GAP+50;let H='';
+ let pd='',lx=-1e9,row=0;ev.forEach((e,i)=>{const d=String(e.t).slice(0,10);if(d!==pd){pd=d;row=xs[i]-lx<95?1-row:0;lx=xs[i];H+=`<line x1="${xs[i]-15}" y1="${TOP-50-row*18}" x2="${xs[i]-15}" y2="${bottom}" stroke="#ced4da" stroke-dasharray="4 4"/><text x="${xs[i]-11}" y="${TOP-56-row*18}" font-size="14" font-weight="700" fill="#1864ab">${esc(fmtD(d))}</text>`}});
+ lanes.forEach(id=>{const n=NM.get(id),y=Y(id),lab=id==='@case'?'เหตุการณ์ในคดี':n?n.label:'?',col=id==='@case'?'#d62828':n?n.col:'#868e96';
+  H+=`<line x1="${LW-6}" y1="${y}" x2="${right}" y2="${y}" stroke="${col}" stroke-width="2" opacity=".45"/><circle cx="${LW-18}" cy="${y}" r="8" fill="${col}"/><text x="${LW-32}" y="${y+5}" text-anchor="end" font-size="15" font-weight="700" fill="#14181f">${esc(trunc(lab,24))}</text>${n&&n.sub?`<text x="${LW-32}" y="${y+21}" text-anchor="end" font-size="11.5" fill="#5b6472">${esc(trunc(n.sub,30))}</text>`:''}`});
+ ev.forEach((e,i)=>{const x=xs[i].toFixed(1),clk=esc(fmtClock(e.t)),tag=forExport||!e.lid?'':` data-link="${esc(e.lid)}" style="cursor:pointer"`;
+  H+=`<text transform="translate(${x},${TOP-30}) rotate(-55)" font-size="11.5" fill="#495057">${clk}</text>`;
+  if(e.b){const y1=Y(e.a),y2=Y(e.b),dn=y2>y1;H+=`<g${tag}><line x1="${x}" y1="${y1}" x2="${x}" y2="${(y2+(dn?-9:9)).toFixed(1)}" stroke="${e.col}" stroke-width="2.6" ${e.dash?'stroke-dasharray="6 5"':''} marker-end="url(#sah)"/><circle cx="${x}" cy="${y1}" r="5" fill="${e.col}"/>${forExport?'':`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="transparent" stroke-width="14"/>`}<text transform="translate(${(+x+5).toFixed(1)},${((y1+y2)/2).toFixed(1)}) rotate(-90)" text-anchor="middle" font-size="11" font-weight="600" fill="${e.col}" stroke="#f8f9fa" stroke-width="3.5" paint-order="stroke">${esc(trunc(e.lab,22))}</text></g>`}
+  else (e.lanes||[e.a]).forEach(id=>{const y=Y(id);H+=`<g><path d="M${x} ${y-10}L${(+x+10).toFixed(1)} ${y}L${x} ${y+10}L${(+x-10).toFixed(1)} ${y}z" fill="${e.col}" stroke="#fff" stroke-width="2"/><text transform="translate(${x},${y+16}) rotate(55)" font-size="11.5" font-weight="600" fill="#14181f" stroke="#f8f9fa" stroke-width="3.5" paint-order="stroke">${esc(trunc(e.lab,26))}</text></g>`})});
+ return {html:defs+H,bb:{x:0,y:0,w:right+40,h:bottom+110},nodes:lanes.length?lanes:[1],links:[]}}
+/* ---- histogram ---- */
+function histHtml(){const {ev}=seqEvents(false),b=new Map(),money=new Map();
+ const key=e=>{const d=D(e.t);if(!d)return null;if(chHistM==='hour')return String(d.getHours()).padStart(2,'0');if(chHistM==='wd')return String(d.getDay());return String(e.t).slice(0,10)};
+ ev.forEach(e=>{const k=key(e);if(k==null)return;b.set(k,(b.get(k)||0)+1)});(chartData().tx||[]).forEach(x=>{if(x.k==='money'&&x.t&&tOk(x.t)){const k=key(x);if(k!=null)money.set(k,(money.get(k)||0)+(+x.amt||0))}});
+ let keys=[...b.keys()].sort();if(chHistM==='hour')keys=Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));if(chHistM==='wd')keys=['1','2','3','4','5','6','0'];
+ const WD=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'],lab=k=>chHistM==='hour'?k+':00':chHistM==='wd'?WD[+k]:fmtD(k),mx=Math.max(1,...b.values());
+ const bars=keys.map(k=>{const v=b.get(k)||0;return `<div ${chHistM==='day'?`data-hd="${k}" title="กดเพื่อกรองเฉพาะวันนี้"`:''} style="display:grid;grid-template-columns:64px 1fr auto;gap:6px;align-items:center;font-size:13px;padding:2px 0;${chHistM==='day'?'cursor:pointer':''}"><span>${esc(lab(k))}</span><span style="background:var(--bg);border-radius:4px;height:14px;overflow:hidden"><i style="display:block;height:100%;width:${(v/mx*100).toFixed(1)}%;background:#1c64f2"></i></span><b>${v}${money.get(k)?' <small style="font-weight:400;color:var(--muted)">'+esc(fmtAmt(money.get(k)))+'</small>':''}</b></div>`}).join('');
+ return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">กราฟแท่งตามเวลา</h3><p class="mut" style="font-size:13px;margin:0 0 6px">นับเหตุการณ์ที่มีวันเวลา: เส้นเชื่อมโยง จุดในคดี และการโทร / โอนที่นำเข้า (${ev.length} รายการ) ใช้หาช่วงที่มีการติดต่อถี่ เช่น ก่อนและหลังวันเกิดเหตุ</p>
+ <div class="acts">${[['day','ตามวัน'],['hour','ตามชั่วโมง'],['wd','ตามวันในสัปดาห์']].map(([k,t])=>`<button class="btn sm ${chHistM===k?'pri':''}" data-hm="${k}">${t}</button>`).join('')}</div><div style="margin-top:8px">${ev.length?bars:'<p class="mut">ยังไม่มีเหตุการณ์ที่มีวันเวลา</p>'}</div>${chHistM==='day'&&ev.length?'<p class="mut" style="font-size:13px">กดแท่งเพื่อกรองผังเฉพาะวันนั้น</p>':''}`}
+/* ---- panels ---- */
+function filterHtml(){const f=chFilt||{},hits=f.q?searchHits(f.q):[];
+ return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">ค้นหาและกรอง</h3>
+ <label for="fQ">ค้นหา (ชื่อ เบอร์ ทะเบียน เลขบัตร รายละเอียด)</label><input class="f" id="fQ" value="${esc(f.q||'')}" placeholder="เช่น 081 / กข 1234 / แสงทอง">
+ ${f.q?`<p class="mut" style="font-size:13px;margin:4px 0">พบ ${hits.length} รายการ</p>${hits.slice(0,30).map(n=>anaRow(n.id,n.label,n.sub)).join('')}`:''}
+ <div class="row" style="margin-top:6px"><div><label for="fFrom">ตั้งแต่วันที่</label><input class="f" type="date" id="fFrom" value="${esc(f.from||'')}"></div><div><label for="fTo">ถึงวันที่</label><input class="f" type="date" id="fTo" value="${esc(f.to||'')}"></div></div>
+ <label>ประเภทที่แสดง (ไม่เลือก = ทั้งหมด)</label><div class="opts">${Object.entries(NCAT).map(([k,t])=>`<label style="--c:#1c64f2"><input type="checkbox" data-fcat="${k}" ${(f.cats||[]).includes(k)?'checked':''}>${t}</label>`).join('')}</div>
+ ${[['fTimed','timedOnly','เมื่อกรองวันที่ ซ่อนเส้นที่ไม่มีวันเวลาด้วย'],['fFirm','firm','แสดงเฉพาะเส้นที่ยืนยันแล้ว'],['fNoTx','noTx','ซ่อนเส้นการโทร / โอนที่นำเข้า'],['fIso','hideIso','ซ่อนรายการที่ไม่มีเส้นเชื่อม']].map(([id,k,t])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:6px"><input type="checkbox" id="${id}" data-fk="${k}" ${f[k]?'checked':''}> ${t}</label>`).join('')}
+ <p class="mut" style="font-size:13px">ตัวกรองมีผลกับผัง ลำดับเวลา การวิเคราะห์ และการบันทึกภาพ ไม่ได้ลบข้อมูล</p>`}
+function importHtml(){const h=chartData(),d=txDraft;let body='';
+ if(d){const col=(id,lab,opt)=>`<div><label for="${id}">${lab}</label><select class="f" id="${id}">${opt?'<option value="-1">— ไม่มี —</option>':''}${d.head.map((x,i)=>`<option value="${i}" ${d.map[id.slice(2)]===i?'selected':''}>${esc(trunc(x||'คอลัมน์ '+(i+1),28))}</option>`).join('')}</select></div>`;
+  const prev=d.rows.slice(0,5).map(r=>{const p=txParse(r,d);return p?`<div style="font-size:13px;padding:2px 0;border-bottom:1px solid var(--line)">${esc(trunc(p.a,16))} → ${esc(trunc(p.b,16))} · ${p.t?esc(shortT(p.t)):'<span style="color:var(--red)">อ่านวันเวลาไม่ได้</span>'}${d.k==='money'?' · '+esc(fmtAmt(p.amt)):p.dur?' · '+esc(fmtSec(p.dur)):''}</div>`:'<div style="font-size:13px;color:var(--red)">แถวนี้ไม่มีต้นทางหรือปลายทาง</div>'}).join('');
+  body=`<div class="sec"><h3>ไฟล์: ${esc(d.name)} (${d.rows.length} แถว)</h3><div class="row">${col('m_from','ต้นทาง (เบอร์ / บัญชี)')}${col('m_to','ปลายทาง')}${col('m_date','วันที่ หรือ วันเวลา')}${col('m_time','เวลา (ถ้าแยกคอลัมน์)',1)}${col('m_val',d.k==='money'?'จำนวนเงิน':'ระยะเวลาโทร',1)}</div>
+  <label>ตัวอย่าง 5 แถวแรก</label>${prev}<div class="acts" style="margin-top:10px"><button class="btn pri" id="txGo">นำเข้า ${d.rows.length} แถว</button><button class="btn" id="txCancel">ยกเลิก</button></div>
+  <p class="mut" style="font-size:13px">เบอร์หรือบัญชีที่ตรงกับข้อมูลในคดี (เช่น เบอร์ของผู้ต้องสงสัย) จะผูกกับรายการเดิมให้อัตโนมัติ ที่ไม่ตรงจะสร้างรายการใหม่</p></div>`}
+ const bs=(h.txb||[]).slice().reverse();
+ return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">นำเข้า CDR / สเตทเมนต์</h3>
+ <p style="font-size:14px;margin:0 0 6px">ไฟล์ CSV หนึ่งแถวต่อหนึ่งการโทรหรือหนึ่งธุรกรรม มีคอลัมน์ต้นทาง ปลายทาง และวันที่ (จาก Excel ใช้ บันทึกเป็น → CSV) ไฟล์อ่านในเครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ใด ระบบรวมเป็นเส้นเดียวต่อคู่ พร้อมจำนวนครั้ง ${chTxK==='money'?'ยอดเงิน':'เวลาโทรรวม'} และความหนาของเส้นตามจำนวนครั้ง</p>
+ <label>ประเภทข้อมูล</label><div class="opts">${Object.entries(TXK).map(([k,[t,c]])=>`<label style="--c:${c}"><input type="radio" name="txk" value="${k}" ${chTxK===k?'checked':''}>${t}</label>`).join('')}</div>
+ <label for="txFile">เลือกไฟล์ CSV</label><input type="file" id="txFile" accept=".csv,.txt,text/csv">
+ <details style="margin-top:6px"><summary style="cursor:pointer">หรือวางข้อมูลจากตาราง</summary><textarea class="f" id="txPaste" style="min-height:90px" placeholder="วางข้อมูลจาก Excel รวมแถวหัวคอลัมน์"></textarea><div class="acts" style="margin-top:6px"><button class="btn sm" id="txPasteGo">อ่านข้อมูลที่วาง</button></div></details>
+ <div class="acts" style="margin-top:6px"><button class="btn sm" id="txSample">ดาวน์โหลดไฟล์ตัวอย่าง</button></div>${body}
+ <div class="sec"><h3>ชุดที่นำเข้าแล้ว (${bs.length})</h3>${bs.length?bs.map(b=>`<div class="tli" style="grid-template-columns:1fr auto;cursor:default"><span class="tlx"><b>${esc(b.name)}</b><small>${esc(TXK[b.k][0])} · ${b.n} รายการ · สร้างรายการใหม่ ${b.made} · ${esc(shortT(b.at))}</small></span><button class="btn sm ${txDelArm===b.id?'danger':''}" data-txdel="${esc(b.id)}">${txDelArm===b.id?'ยืนยันลบ':'ลบชุดนี้'}</button></div>`).join(''):'<p class="mut">ยังไม่มี</p>'}</div>`}
+function i2MenuHtml(){const h=chartData(),n=(h.tx||[]).length;
+ return `<div class="sec"><h3>มุมมอง</h3><div class="acts" style="margin-top:6px"><button class="btn sm ${chView!=='seq'?'pri':''}" data-view="net">ผังเครือข่าย</button><button class="btn sm ${chView==='seq'?'pri':''}" data-view="seq">ลำดับเวลา (Timeline)</button></div>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" id="szDeg" ${h.size?'checked':''}> ขนาดวงกลมตามจำนวนการเชื่อมโยง</label></div>
+ <div class="sec"><h3>ค้นหา กรอง และสถิติ</h3><div class="acts" style="margin-top:6px"><button class="btn sm" data-ana="filter">ค้นหา / กรอง</button><button class="btn sm" data-ana="hist">กราฟแท่งตามเวลา</button></div></div>
+ <div class="sec"><h3>ข้อมูลการโทร / การเงิน</h3><p class="mut" style="font-size:13px;margin:2px 0 0">${n?'นำเข้าแล้ว '+n.toLocaleString('th-TH')+' รายการ':'ยังไม่มีข้อมูลนำเข้า'}</p><div class="acts" style="margin-top:6px"><button class="btn sm" data-ana="imp">นำเข้า CDR / สเตทเมนต์ (CSV)</button></div></div>`}
+const _am8=anaMenuHtml,_ap8=anaPanelHtml,_ba8=bindAna;
+anaMenuHtml=function(){return filtBanner()+i2MenuHtml()+_am8()};
+anaPanelHtml=function(){const r=chAna==='filter'?filterHtml():chAna==='hist'?histHtml():chAna==='imp'?importHtml():_ap8();return filtBanner()+r};
+bindAna=function(){_ba8();if(chAna==='filter'&&chFilt&&chFilt.q&&!chHi){applySearch();renderChart()}
+ if($('#fClr'))$('#fClr').onclick=()=>{chHi=null;filtSet(null)};
+ $$('[data-view]').forEach(b=>b.onclick=()=>{chView=b.dataset.view;chSel=null;linkMode=false;linkFrom=null;renderChart();fitChart();renderChartPanel()});
+ if($('#szDeg'))$('#szDeg').onchange=e=>{chartData().size=e.target.checked;save();renderChart()};
+ if($('#fQ')){const cur=()=>Object.assign({},chFilt||{});
+  $('#fQ').onchange=e=>{const f=cur();f.q=e.target.value.trim();filtSet(f)};$('#fQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+  $('#fFrom').onchange=e=>{const f=cur();f.from=e.target.value;filtSet(f)};$('#fTo').onchange=e=>{const f=cur();f.to=e.target.value;filtSet(f)};
+  $$('[data-fcat]').forEach(c=>c.onchange=()=>{const f=cur();f.cats=$$('[data-fcat]').filter(x=>x.checked).map(x=>x.dataset.fcat);filtSet(f)});
+  $$('[data-fk]').forEach(c=>c.onchange=()=>{const f=cur();f[c.dataset.fk]=c.checked;filtSet(f)})}
+ $$('[data-hm]').forEach(b=>b.onclick=()=>{chHistM=b.dataset.hm;renderChartPanel()});
+ $$('[data-hd]').forEach(b=>b.onclick=()=>{const f=Object.assign({},chFilt||{});f.from=f.to=b.dataset.hd;chAna='filter';filtSet(f)});
+ $$('[name=txk]').forEach(r=>r.onchange=()=>{chTxK=r.value;if(txDraft){txDraft.k=chTxK;txDraft.map=guessMap(txDraft.head,chTxK)}renderChartPanel()});
+ if($('#txFile'))$('#txFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{txLoad(await txReadFile(f),f.name)}catch(x){toast('อ่านไฟล์ไม่ได้')}};
+ if($('#txPasteGo'))$('#txPasteGo').onclick=()=>txLoad($('#txPaste').value,'ข้อมูลที่วาง '+localNow().replace('T',' '));
+ if($('#txSample'))$('#txSample').onclick=txSample;
+ if($('#txGo')){['from','to','date','time','val'].forEach(k=>$('#m_'+k).onchange=e=>{txDraft.map[k]=+e.target.value;renderChartPanel()});$('#txGo').onclick=txCommit;$('#txCancel').onclick=()=>{txDraft=null;renderChartPanel()}}
+ $$('[data-txdel]').forEach(b=>b.onclick=()=>{const id=b.dataset.txdel;if(txDelArm!==id){txDelArm=id;renderChartPanel();return}txDelArm=null;txDelBatch(id)})};
 let fileH=null;
 function buildHtml(){const c=JSON.parse(JSON.stringify(C()));c._pre=Date.now().toString(36);const data=JSON.stringify({format:'case-map',version:4,case:c}).replace(/<\//g,'<\\/');
  let h=SRC0.replace(/<script type="application\/json" id="preCase">[\s\S]*?<\/script>\n?/,'');

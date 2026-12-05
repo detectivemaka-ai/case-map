@@ -715,6 +715,7 @@ aside{background:var(--card);border-right:1px solid var(--line);display:flex;fle
 .tli{position:relative;display:grid;grid-template-columns:46px 18px 1fr auto;gap:8px;align-items:start;padding:8px 6px;border-radius:10px;cursor:pointer}
 .tli:hover,.tli.on{background:color-mix(in srgb,var(--blue) 8%,transparent)}
 .tli::before{content:'';position:absolute;left:68px;top:0;bottom:0;width:2px;background:var(--line)}
+.tli[style*="grid-template-columns:1fr"]::before{display:none}
 .tlt{font-weight:700;font-variant-numeric:tabular-nums;font-size:15px;padding-top:1px;white-space:nowrap}
 .tlm{position:relative;z-index:1;width:18px;height:18px;border-radius:50%;border:3px solid var(--card);margin-top:3px}
 .tlm.rt{border-radius:4px;height:8px;margin-top:9px}
@@ -1618,12 +1619,12 @@ const trunc=(s,n=20)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s}
 function chartMarkup(priv,forExport){const nodes=chartNodes(priv),links=chartLinks(nodes);ensurePos(nodes,links);const h=chartData(),P=id=>h.pos[id];
  let L='',N='',i=0;
  links.forEach(l=>{const a=P(l.a),b=P(l.b);let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;const ux=dx/d,uy=dy/d,x1=a.x+ux*34,y1=a.y+uy*34,x2=b.x-ux*(l.dir?40:34),y2=b.y-uy*(l.dir?40:34);
-  const on=!forExport&&chSel&&chSel.t==='link'&&chSel.id===l.id,col=l.auto?'#9aa3b2':(on?'#1c64f2':'#343a40'),dash=l.auto?'3 6':(l.style==='sus'?'9 7':'');
+  const on=!forExport&&chSel&&chSel.t==='link'&&chSel.id===l.id,col=hiLC(l,forExport)||(l.auto?'#9aa3b2':(on?'#1c64f2':'#343a40')),dash=l.auto?'3 6':(l.style==='sus'?'9 7':'');
   const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;let ang=Math.atan2(dy,dx)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
-  L+=`<g${forExport?'':` data-link="${esc(l.id)}" style="cursor:pointer"`}><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${on?4:l.auto?2:2.6}" ${dash?`stroke-dasharray="${dash}"`:''} ${l.dir?`marker-end="url(#ah${on?'b':''})"`:''}/>${forExport?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="16"/>`}${l.label?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="-6" text-anchor="middle" font-size="13" font-weight="600" fill="${l.auto?'#6c757d':'#14181f'}" stroke="#f8f9fa" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}${l.t?' · '+esc(shortT(l.t)):''}</text>`:''}${linkEv(l)?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="${l.label?12:-6}" text-anchor="middle" font-size="11" font-weight="600" fill="#1c64f2" stroke="#f8f9fa" stroke-width="4" paint-order="stroke" stroke-linejoin="round">หลักฐาน: ${esc(trunc(linkEv(l),30))}</text>`:''}</g>`});
+  L+=`<g${hiLA(l,forExport)}${forExport?'':` data-link="${esc(l.id)}" style="cursor:pointer"`}><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${on||hiLC(l,forExport)?4.5:l.auto?2:2.6}" ${dash?`stroke-dasharray="${dash}"`:''} ${l.dir?`marker-end="url(#ah${on?'b':''})"`:''}/>${forExport?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="transparent" stroke-width="16"/>`}${l.label?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="-6" text-anchor="middle" font-size="13" font-weight="600" fill="${l.auto?'#6c757d':'#14181f'}" stroke="#f8f9fa" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${esc(l.label)}${l.t?' · '+esc(shortT(l.t)):''}</text>`:''}${linkEv(l)?`<text transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" y="${l.label?12:-6}" text-anchor="middle" font-size="11" font-weight="600" fill="#1c64f2" stroke="#f8f9fa" stroke-width="4" paint-order="stroke" stroke-linejoin="round">หลักฐาน: ${esc(trunc(linkEv(l),30))}</text>`:''}</g>`});
  nodes.forEach(n=>{const p=P(n.id),on=!forExport&&((chSel&&chSel.t==='node'&&chSel.id===n.id)||linkFrom===n.id);i++;
   const inner=n.photo?`<clipPath id="cc${i}"><circle r="27"/></clipPath><image href="${esc(n.photo)}" x="-27" y="-27" width="54" height="54" clip-path="url(#cc${i})" preserveAspectRatio="xMidYMid slice"/>`:(n.glyph?`<g transform="translate(-24,-24) scale(1.5)" fill="${n.col}" stroke="${n.col}" stroke-width="0">${n.glyph}</g>`:`<text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="${n.col}">${esc(n.letter||'?')}</text>`);
-  N+=`<g class="nd" data-id="${esc(n.id)}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" style="cursor:${forExport?'default':'grab'}">${on?`<circle r="38" fill="none" stroke="${linkFrom===n.id?'#d62828':'#1c64f2'}" stroke-width="3" stroke-dasharray="${linkFrom===n.id?'5 4':''}"/>`:''}${nRing(n)}<circle r="31" fill="#fff" stroke="${n.col}" stroke-width="${n.kind==='s'?6:4}"${nDash(n)}/>${inner}${nBadge(n)}<text y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#14181f" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.label))}</text><text y="66" text-anchor="middle" font-size="12" fill="#5b6472" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.sub,26))}</text></g>`});
+  N+=`<g class="nd" data-id="${esc(n.id)}"${hiNA(n,forExport)} transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" style="cursor:${forExport?'default':'grab'}">${on?`<circle r="38" fill="none" stroke="${linkFrom===n.id?'#d62828':'#1c64f2'}" stroke-width="3" stroke-dasharray="${linkFrom===n.id?'5 4':''}"/>`:''}${hiNR(n,forExport)}${nRing(n)}<circle r="31" fill="#fff" stroke="${n.col}" stroke-width="${n.kind==='s'?6:4}"${nDash(n)}/>${inner}${nBadge(n)}<text y="50" text-anchor="middle" font-size="14" font-weight="700" fill="#14181f" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.label))}</text><text y="66" text-anchor="middle" font-size="12" fill="#5b6472" stroke="#f8f9fa" stroke-width="4" paint-order="stroke">${esc(trunc(n.sub,26))}</text></g>`});
  const xs=nodes.map(n=>P(n.id).x),ys=nodes.map(n=>P(n.id).y);
  const bb=nodes.length?{x:Math.min(...xs)-110,y:Math.min(...ys)-60,w:Math.max(...xs)-Math.min(...xs)+220,h:Math.max(...ys)-Math.min(...ys)+150}:{x:-200,y:-150,w:400,h:300};
  const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="#343a40"/></marker><marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="#1c64f2"/></marker></defs>`;
@@ -1675,17 +1676,17 @@ function renderChartPanel(){if(view!=='chart')return;if(chartKind==='scene')retu
   <label>สถานะข้อมูล</label><div class="opts"><label style="--c:#343a40"><input type="radio" name="lst" value="firm" ${l.style!=='sus'?'checked':''}>ยืนยันแล้ว (เส้นทึบ)</label><label style="--c:#e67700"><input type="radio" name="lst" value="sus" ${l.style==='sus'?'checked':''}>สงสัย (เส้นประ)</label></div>
   <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="l_dir" ${l.dir?'checked':''}> แสดงลูกศรทิศทาง</label>
   <div class="acts"><button class="btn pri" type="submit">บันทึก</button><button class="btn" type="button" id="lSwap">สลับทิศ</button><button class="btn danger" type="button" id="lDel">ลบเส้น</button></div></form>`}
- else{const hid=h.hidden.map(id=>{const n=chartNodes(false);return id}).filter(Boolean);
+ else if(chAna)body=anaPanelHtml();else{const hid=h.hidden.map(id=>{const n=chartNodes(false);return id}).filter(Boolean);
   body=`<div class="hint">ลากโหนดเพื่อจัดวาง ลากพื้นหลังเพื่อเลื่อน ใช้ล้อเมาส์หรือปุ่ม + − เพื่อซูม กด <b>เชื่อมโยง</b> แล้วแตะโหนดสองตัวเพื่อลากเส้น บุคคลและจุดในคดีจะขึ้นเป็นโหนดให้อัตโนมัติ</div>
   <div class="stats"><div><b>${nodes.length}</b><span>โหนด</span></div><div><b>${links.filter(l=>!l.auto).length}</b><span>เส้นที่เพิ่มเอง</span></div><div><b>${links.filter(l=>l.auto).length}</b><span>เส้นอัตโนมัติ</span></div></div>
-  ${h.hidden.length?`<div class="sec"><h3>ซ่อนอยู่ (${h.hidden.length})</h3><div class="acts" style="margin-top:6px"><button class="btn sm" id="unhideAll">แสดงทั้งหมด</button></div></div>`:''}`}
+  ${h.hidden.length?`<div class="sec"><h3>ซ่อนอยู่ (${h.hidden.length})</h3><div class="acts" style="margin-top:6px"><button class="btn sm" id="unhideAll">แสดงทั้งหมด</button></div></div>`:''}`+anaMenuHtml()}
  $('#pane').innerHTML=tabs()+seg()+`<div class="pbody"><div class="acts" style="margin:0 0 12px"><button class="btn sm pri" id="chAdd">+ เพิ่มโหนด</button><button class="btn sm ${linkMode?'pri':''}" id="chLink">${linkMode?'ยกเลิกเชื่อมโยง':'เชื่อมโยง'}</button><button class="btn sm" id="chAuto">จัดวางอัตโนมัติ</button><button class="btn sm" id="chPng">บันทึกภาพ</button></div>
  ${linkMode?`<div class="hint" style="border-color:var(--red)">${linkFrom?`ต้นทาง: <b>${esc(nodeName(linkFrom))}</b> แตะโหนดปลายทาง`:'แตะโหนดต้นทาง'}</div>`:''}${body}</div>`;bindSeg();
  $$('[data-tab]').forEach(b=>b.onclick=()=>{view=b.dataset.tab;lootEdit=taskEdit=null;renderPanel()});
  $('#chAdd').onclick=()=>{chSel={t:'new'};linkMode=false;linkFrom=null;$('#panel').classList.remove('min');renderChart();renderChartPanel();setTimeout(()=>$('#n_name')&&$('#n_name').focus(),30)};
  $('#chLink').onclick=()=>{linkMode=!linkMode;linkFrom=null;if(linkMode&&chSel&&chSel.t==='node')linkFrom=chSel.id;if(linkMode&&innerWidth<=760)$('#panel').classList.add('min');renderChart();renderChartPanel()};
  $('#chAuto').onclick=()=>{const ns=chartNodes(false);layout(ns,chartLinks(ns))};
- $('#chPng').onclick=exportChartPng;
+ $('#chPng').onclick=exportChartPng;bindAna();
  $$('[data-lsel]').forEach(el=>el.onclick=()=>{chSel={t:'link',id:el.dataset.lsel};renderChart();renderChartPanel()});
  if($('#nfrm')){bindNodeExtra();if($('#nMap'))$('#nMap').onclick=()=>{const n=h.nodes.find(x=>'n:'+x.id===chSel.id);view=lastTab='tl';renderPanel();focusPoint(n.pointId)};if($('#nMerge'))$('#nMerge').onclick=()=>{const v=$('#n_mg').value;if(!v)return toast('เลือกโหนดที่จะรวมก่อน');mergeNode(chSel.id,v)};$$('[data-merge]').forEach(b=>b.onclick=()=>mergeNode(chSel.id,b.dataset.merge));$('#nfrm').onsubmit=e=>{e.preventDefault();const t=$('[name=nt]:checked'),vals={type:t?t.value:'other',name:$('#n_name').value.trim(),alias:$('#n_alias').value.trim(),detail:$('#n_det').value.trim(),...nodeExtraVals()};
    if(chSel.t==='new'){const n=Object.assign({id:uid(),photos:[]},vals);h.nodes.push(n);logIt('เพิ่มโหนดในผังเครือข่าย',n.name||NT[n.type][0]);const s=$('#chartSvg');h.pos['n:'+n.id]={x:(s.clientWidth/2-cv.x)/cv.k+(Math.random()*60-30),y:(s.clientHeight/3-cv.y)/cv.k};chSel={t:'node',id:'n:'+n.id}}
@@ -1965,6 +1966,104 @@ function loadSample(){const c=newCase('ตัวอย่าง: ชิงทร
 
 
 /* ---------- save as self-contained file ---------- */
+/* ---------- v8: network analysis (key players, path, sources, layouts, Link Chart CSV) ---------- */
+let chAna=null,chHi=null,chPath={a:'',b:'',firm:false},chExpPriv=true,chPrevPos=null;
+const hiNA=(n,fx)=>!fx&&chHi&&chHi.dim&&!chHi.n.has(n.id)?' opacity=".28"':'';
+const hiNR=(n,fx)=>{if(fx||!chHi||!chHi.n.has(n.id))return '';const v=chHi.n.get(n.id);return `<circle r="45" fill="none" stroke="${v.c}" stroke-width="7" opacity=".85"/>${v.t?`<g transform="translate(-27,-27)"><circle r="12" fill="${v.c}" stroke="#fff" stroke-width="2"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${esc(v.t)}</text></g>`:''}`};
+const hiLC=(l,fx)=>!fx&&chHi&&chHi.l.has(l.id)?chHi.l.get(l.id):'';
+const hiLA=(l,fx)=>!fx&&chHi&&chHi.dim&&!chHi.l.has(l.id)?' opacity=".2"':'';
+function netData(firmOnly){const nodes=chartNodes(false),links=chartLinks(nodes).filter(l=>!firmOnly||l.style!=='sus');const adj=new Map(nodes.map(n=>[n.id,new Map()]));
+ links.forEach(l=>{if(l.a===l.b)return;if(!adj.get(l.a).has(l.b))adj.get(l.a).set(l.b,l);if(!adj.get(l.b).has(l.a))adj.get(l.b).set(l.a,l)});return {nodes,links,adj}}
+function computeSna(){const g=netData(false),ids=g.nodes.map(n=>n.id),deg=new Map(ids.map(v=>[v,0])),bc=new Map(ids.map(v=>[v,0]));
+ g.links.forEach(l=>{if(l.a===l.b)return;deg.set(l.a,deg.get(l.a)+1);deg.set(l.b,deg.get(l.b)+1)});
+ for(const s of ids){const S=[],P=new Map(ids.map(v=>[v,[]])),sg=new Map(ids.map(v=>[v,0])),d=new Map(ids.map(v=>[v,-1]));sg.set(s,1);d.set(s,0);const Q=[s];let qi=0;
+  while(qi<Q.length){const v=Q[qi++];S.push(v);for(const w of g.adj.get(v).keys()){if(d.get(w)<0){Q.push(w);d.set(w,d.get(v)+1)}if(d.get(w)===d.get(v)+1){sg.set(w,sg.get(w)+sg.get(v));P.get(w).push(v)}}}
+  const dl=new Map(ids.map(v=>[v,0]));while(S.length){const w=S.pop();for(const v of P.get(w))dl.set(v,dl.get(v)+sg.get(v)/sg.get(w)*(1+dl.get(w)));if(w!==s)bc.set(w,bc.get(w)+dl.get(w)/2)}}
+ const comp=new Map();let nc=0;ids.forEach(s=>{if(comp.has(s))return;nc++;const Q=[s];comp.set(s,nc);while(Q.length){const v=Q.pop();for(const w of g.adj.get(v).keys())if(!comp.has(w)){comp.set(w,nc);Q.push(w)}}});
+ const maxB=Math.max(0,...bc.values());
+ const rows=g.nodes.map(n=>({n,deg:deg.get(n.id),nb:g.adj.get(n.id).size,bc:bc.get(n.id),bp:maxB?Math.round(bc.get(n.id)/maxB*100):0})).sort((x,y)=>y.bc-x.bc||y.deg-x.deg||x.n.label.localeCompare(y.n.label,'th'));
+ const sizes={};comp.forEach(c=>sizes[c]=(sizes[c]||0)+1);
+ return {g,rows,iso:rows.filter(r=>r.deg===0),groups:Object.values(sizes).filter(x=>x>1).length,comp}}
+function findPath(a,b,firm){const g=netData(firm);if(!g.adj.has(a)||!g.adj.has(b))return null;const prev=new Map([[a,null]]),Q=[a];let qi=0;
+ while(qi<Q.length){const v=Q[qi++];if(v===b)break;for(const [w,l] of g.adj.get(v))if(!prev.has(w)){prev.set(w,[v,l]);Q.push(w)}}
+ if(!prev.has(b))return null;const steps=[];let cur=b;while(cur!==a){const [p,l]=prev.get(cur);steps.unshift({from:p,to:cur,l});cur=p}return steps}
+function srcCheck(){const nodes=chartNodes(false),links=chartLinks(nodes).filter(l=>!l.auto);const no=l=>!linkEv(l);
+ return {all:links.length,firmNo:links.filter(l=>l.style!=='sus'&&no(l)),susNo:links.filter(l=>l.style==='sus'&&no(l)),ok:links.filter(l=>!no(l))}}
+function setHiSna(k){const r=computeSna().rows.filter(x=>x.deg>0).slice(0,k);chHi={dim:false,n:new Map(r.map((x,i)=>[x.n.id,{c:CH_HI_COL[i]||'#f59f00',t:String(i+1)}])),l:new Map()};renderChart()}
+const CH_HI_COL=['#d62828','#e67700','#f59f00'];
+function setHiLinks(ls,col){chHi={dim:true,n:new Map(),l:new Map(ls.map(l=>[l.id,col]))};ls.forEach(l=>{chHi.n.set(l.a,{c:col});chHi.n.set(l.b,{c:col})});renderChart()}
+const anaBack='<button class="btn sm" id="anaBack">‹ กลับ</button>';
+const anaRow=(id,title,sub,right)=>`<div class="tli" data-asel="${esc(id)}" style="grid-template-columns:1fr auto"><span class="tlx"><b>${esc(title)}</b><small>${esc(sub)}</small></span>${right||''}</div>`;
+function anaPanelHtml(){const caution='<p class="mut" style="font-size:13px">ผลนี้คำนวณจากเส้นที่ใส่ไว้ในผังเท่านั้น จำนวนเส้นหรือการเป็นตัวเชื่อมไม่ได้ยืนยันว่ากระทำผิด ต้องดูหลักฐานของแต่ละเส้นประกอบ</p>';
+ if(chAna==='sna'){const s=computeSna(),top=s.rows.filter(r=>r.deg>0).slice(0,10),maxD=Math.max(1,...s.rows.map(r=>r.deg));
+  return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">ตัวการหลักและตัวเชื่อม</h3>
+  <div class="stats"><div><b>${s.rows.length}</b><span>รายการ</span></div><div><b>${s.groups}</b><span>กลุ่มที่แยกกัน</span></div><div><b>${s.iso.length}</b><span>ยังไม่เชื่อมกับใคร</span></div></div>
+  <p class="mut" style="font-size:13px;margin:0 0 6px"><b>เส้น</b> = จำนวนความเชื่อมโยง &nbsp; <b>ตัวเชื่อม</b> = อยู่บนทางผ่านระหว่างรายการอื่นมากแค่ไหน (100 = มากที่สุดในผัง) ค่านี้สูงคือคนกลางหรือสะพานระหว่างกลุ่ม</p>
+  ${top.length?top.map((r,i)=>anaRow(r.n.id,(i+1)+'. '+r.n.label,r.n.sub,`<span style="min-width:96px;text-align:right;font-size:13px"><b>${r.deg}</b> เส้น<br><span style="display:inline-block;width:60px;height:7px;border-radius:4px;background:var(--bg);vertical-align:middle;overflow:hidden"><i style="display:block;height:100%;width:${r.bp}%;background:${CH_HI_COL[i]||'#868e96'}"></i></span> ${r.bp}</span>`)).join(''):'<p class="mut">ยังไม่มีเส้นเชื่อมโยง</p>'}
+  <div class="acts" style="margin-top:8px"><button class="btn sm pri" id="anaTop3">เน้น 3 อันดับแรกบนผัง</button><button class="btn sm" id="anaClr">ล้างการเน้น</button></div>
+  ${s.iso.length?`<div class="sec"><h3>ยังไม่เชื่อมกับใคร (${s.iso.length})</h3><p class="mut" style="font-size:13px;margin:0 0 4px">ควรหาหลักฐานผูกกับคดี หรือซ่อนจากผังถ้าไม่เกี่ยวข้อง</p>${s.iso.map(r=>anaRow(r.n.id,r.n.label,r.n.sub)).join('')}</div>`:''}${caution}`}
+ if(chAna==='path'){const nodes=chartNodes(false).slice().sort((x,y)=>x.label.localeCompare(y.label,'th')),opt=v=>'<option value="">— เลือก —</option>'+nodes.map(n=>`<option value="${esc(n.id)}" ${n.id===v?'selected':''}>${esc(trunc(n.label,40))} (${esc(trunc(n.sub,24))})</option>`).join('');
+  let res='';if(chPath.a&&chPath.b){if(chPath.a===chPath.b)res='<p class="mut">เลือกสองรายการที่ต่างกัน</p>';else{const st=findPath(chPath.a,chPath.b,chPath.firm);
+   res=!st?`<div class="hint" style="border-color:var(--red)">ยังไม่มีเส้นทางเชื่อม${chPath.firm?'ด้วยเส้นที่ยืนยันแล้ว':''}ระหว่างสองรายการนี้ ${chPath.firm?'ลองรวมเส้นที่ยังไม่ยืนยันด้วย':'ต้องหาข้อมูลเชื่อมเพิ่ม'}</div>`
+   :`<div class="hint">ห่างกัน <b>${st.length}</b> ขั้น</div>${st.map((x,i)=>`<div class="tli" data-lsel2="${esc(x.l.id)}" style="grid-template-columns:1fr"><span class="tlx"><b>${i+1}. ${esc(nodeName(x.from))} → ${esc(nodeName(x.to))}</b><small>${esc(x.l.label||'ไม่มีคำอธิบาย')}${x.l.style==='sus'?' · ยังไม่ยืนยัน':''}${linkEv(x.l)?' · หลักฐาน: '+esc(linkEv(x.l)):' · ยังไม่มีหลักฐานอ้างอิง'}</small></span></div>`).join('')}`}}
+  return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">ค้นหาเส้นทางเชื่อม</h3><p class="mut" style="font-size:13px;margin:0">หาเส้นทางที่สั้นที่สุดระหว่างสองรายการ เช่น ผู้ต้องสงสัยกับร้านรับซื้อ</p>
+  <label for="pA">จาก</label><select class="f" id="pA">${opt(chPath.a)}</select><label for="pB">ถึง</label><select class="f" id="pB">${opt(chPath.b)}</select>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" id="pFirm" ${chPath.firm?'checked':''}> ใช้เฉพาะเส้นที่ยืนยันแล้ว</label>
+  <div style="margin-top:10px">${res}</div>${caution}`}
+ if(chAna==='src'){const s=srcCheck(),row=l=>`<div class="tli" data-lsel2="${esc(l.id)}" style="grid-template-columns:1fr"><span class="tlx"><b>${esc(nodeName(l.a))} ${l.dir?'→':'—'} ${esc(nodeName(l.b))}</b><small>${esc(l.label||'ไม่มีคำอธิบาย')}${l.t?' · '+esc(shortT(l.t)):''}</small></span></div>`;
+  return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">ตรวจหลักฐานของเส้น</h3>
+  <div class="stats"><div><b>${s.ok.length}</b><span>มีหลักฐาน</span></div><div><b style="color:var(--red)">${s.firmNo.length}</b><span>ยืนยันแต่ไม่มีหลักฐาน</span></div><div><b>${s.susNo.length}</b><span>สงสัย ไม่มีหลักฐาน</span></div></div>
+  <p class="mut" style="font-size:13px;margin:0 0 6px">แตะเส้นเพื่อใส่ "หลักฐานที่ใช้เชื่อมโยง" หรืออ้างอิงจุดหลักฐานบนแผนที่ เส้นที่ยืนยันแล้วควรมีหลักฐานทุกเส้นก่อนนำเสนอ</p>
+  <div class="acts"><button class="btn sm" id="srcHi">เน้นเส้นที่ขาดหลักฐานบนผัง</button><button class="btn sm" id="anaClr">ล้างการเน้น</button></div>
+  ${s.firmNo.length?`<div class="sec"><h3 style="color:var(--red)">ยืนยันแล้ว แต่ยังไม่มีหลักฐาน (${s.firmNo.length})</h3>${s.firmNo.map(row).join('')}</div>`:''}
+  ${s.susNo.length?`<div class="sec"><h3>ยังไม่ยืนยัน และยังไม่มีหลักฐาน (${s.susNo.length})</h3>${s.susNo.map(row).join('')}</div>`:''}
+  ${!s.firmNo.length&&!s.susNo.length?'<p class="mut">ทุกเส้นมีหลักฐานอ้างอิงแล้ว</p>':''}`}
+ if(chAna==='csv')return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 4px">ส่งออกตาราง Link Chart</h3>
+  <p style="font-size:14px;margin:0 0 6px">ได้ไฟล์ CSV ตามแม่แบบ "นำเข้าตาราง" ของ Link Chart (11 คอลัมน์) เปิดในเครื่องมือนั้นที่ หน้าแรก → นำเข้าตาราง เพื่อใช้กราฟแท่ง กรองเวลา หรือ PDF หลายหน้า ไฟล์ถูกสร้างในเครื่องนี้ ไม่ได้ส่งไปที่ใด</p>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="xPriv" ${chExpPriv?'checked':''}> ซ่อนข้อมูลส่วนตัว (ใช้ชื่อย่อ ไม่ใส่เลขบัตร เบอร์ ที่อยู่ รายละเอียด)</label>
+  ${chExpPriv?'':'<div class="hint" style="border-color:var(--red);margin-top:8px">ไฟล์จะมีชื่อจริง เลขบัตร ที่อยู่ และรายละเอียดคดี เปิดในเครื่องมือฉบับที่บันทึกไว้ในเครื่องแบบออฟไลน์ และอย่าส่งต่อผ่านช่องทางที่ไม่ปลอดภัย</div>'}
+  <div class="acts" style="margin-top:10px"><button class="btn pri" id="xCsv">ดาวน์โหลด CSV</button></div>
+  <p class="mut" style="font-size:13px">เส้นที่ยืนยันแล้วจะมีสถานะ reviewed เส้นสงสัยและผู้ต้องสงสัยจะเป็น pending เส้นที่ไม่มีคำอธิบายจะใช้คำว่า "เกี่ยวข้อง"</p>`;
+ return ''}
+function anaMenuHtml(){return `<div class="sec"><h3>วิเคราะห์เครือข่าย</h3><div class="acts" style="margin-top:6px"><button class="btn sm" data-ana="sna">ตัวการหลัก / ตัวเชื่อม</button><button class="btn sm" data-ana="path">ค้นหาเส้นทาง</button><button class="btn sm" data-ana="src">ตรวจหลักฐานของเส้น</button></div></div>
+ <div class="sec"><h3>จัดผัง</h3><div class="acts" style="margin-top:6px"><button class="btn sm" data-lay="force">แรงดึง</button><button class="btn sm" data-lay="circle">วงกลมตามประเภท</button><button class="btn sm" data-lay="layer">เรียงชั้นจากตัวการหลัก</button>${chPrevPos&&chPrevPos.cid===C().id?'<button class="btn sm" id="layUndo">ย้อนตำแหน่งเดิม</button>':''}</div><p class="mut" style="font-size:13px;margin:4px 0 0">เรียงชั้น: เลือกโหนดก่อนเพื่อใช้เป็นจุดเริ่ม ถ้าไม่เลือกจะเริ่มจากตัวเชื่อมอันดับ 1</p></div>
+ <div class="sec"><h3>ส่งต่อไปเครื่องมืออื่น</h3><div class="acts" style="margin-top:6px"><button class="btn sm" data-ana="csv">ส่งออกตาราง Link Chart (CSV)</button></div></div>`}
+function bindAna(){const go=()=>{renderChart();renderChartPanel()};
+ $$('[data-ana]').forEach(b=>b.onclick=()=>{chAna=b.dataset.ana;chSel=null;linkMode=false;linkFrom=null;chHi=null;if(chAna==='sna')setHiSna(3);$('#panel').classList.remove('min');go()});
+ $$('[data-lay]').forEach(b=>b.onclick=()=>runLayout(b.dataset.lay));
+ if($('#layUndo'))$('#layUndo').onclick=()=>{if(chPrevPos.cid===C().id)chartData().pos=chPrevPos.pos;chPrevPos=null;save();go();fitChart()};
+ if($('#anaBack'))$('#anaBack').onclick=()=>{chAna=null;chHi=null;go()};
+ if($('#anaClr'))$('#anaClr').onclick=()=>{chHi=null;renderChart()};
+ if($('#anaTop3'))$('#anaTop3').onclick=()=>setHiSna(3);
+ $$('[data-asel]').forEach(el=>el.onclick=()=>{chSel={t:'node',id:el.dataset.asel};go()});
+ $$('[data-lsel2]').forEach(el=>el.onclick=()=>{chSel={t:'link',id:el.dataset.lsel2};go()});
+ if($('#pA')){const upd=()=>{chPath={a:$('#pA').value,b:$('#pB').value,firm:$('#pFirm').checked};const st=chPath.a&&chPath.b&&chPath.a!==chPath.b?findPath(chPath.a,chPath.b,chPath.firm):null;
+   if(st){setHiLinks(st.map(x=>x.l),'#1c64f2');chHi.n.set(chPath.a,{c:'#2b8a3e',t:'ก'});chHi.n.set(chPath.b,{c:'#d62828',t:'ข'});renderChart()}else{chHi=null;const hn=new Map();if(chPath.a)hn.set(chPath.a,{c:'#2b8a3e',t:'ก'});if(chPath.b)hn.set(chPath.b,{c:'#d62828',t:'ข'});if(hn.size)chHi={dim:false,n:hn,l:new Map()};renderChart()}renderChartPanel()};
+  $('#pA').onchange=upd;$('#pB').onchange=upd;$('#pFirm').onchange=upd}
+ if($('#srcHi'))$('#srcHi').onclick=()=>{const s=srcCheck();setHiLinks([...s.firmNo,...s.susNo],'#d62828')};
+ if($('#xPriv'))$('#xPriv').onchange=e=>{chExpPriv=e.target.checked;renderChartPanel()};
+ if($('#xCsv'))$('#xCsv').onclick=()=>exportLinkChartCsv(chExpPriv)}
+function runLayout(kind){const h=chartData(),nodes=chartNodes(false),links=chartLinks(nodes);if(!nodes.length)return;chPrevPos={cid:C().id,pos:JSON.parse(JSON.stringify(h.pos))};
+ if(kind==='force'){layout(nodes,links);renderChartPanel();return}
+ if(kind==='circle'){const ord=n=>n.kind==='s'?0:n.kind==='n'?1+Object.keys(NT).indexOf(n.o.type):20+Object.keys(ROLES).indexOf(n.o.role);const ns=nodes.slice().sort((a,b)=>ord(a)-ord(b));const R=Math.max(220,ns.length*150/(2*Math.PI));
+  ns.forEach((n,i)=>{const a=-Math.PI/2+i*2*Math.PI/ns.length;h.pos[n.id]={x:Math.cos(a)*R,y:Math.sin(a)*R}})}
+ if(kind==='layer'){const g=netData(false);let root=chSel&&chSel.t==='node'?chSel.id:null;if(!root){const r=computeSna().rows.find(x=>x.deg>0);root=r?r.n.id:nodes[0].id}
+  const dep=new Map([[root,0]]),Q=[root];let qi=0;while(qi<Q.length){const v=Q[qi++];for(const w of g.adj.get(v).keys())if(!dep.has(w)){dep.set(w,dep.get(v)+1);Q.push(w)}}
+  const maxD=Math.max(0,...dep.values()),rows={};nodes.forEach(n=>{const d=dep.has(n.id)?dep.get(n.id):maxD+1;(rows[d]=rows[d]||[]).push(n)});
+  Object.entries(rows).forEach(([d,ns])=>{const per=7;ns.forEach((n,i)=>{const line=Math.floor(i/per),cnt=Math.min(per,ns.length-line*per),k=i%per;h.pos[n.id]={x:(k-(cnt-1)/2)*190,y:(+d)*210+line*120+(+d>maxD?60:0)}})})}
+ save();renderChart();fitChart();renderChartPanel();toast('จัดผังแล้ว กด "ย้อนตำแหน่งเดิม" ถ้าต้องการกลับ')}
+const LC_PT={scene:'เหตุการณ์',cctv:'วิดีโอ',evidence:'วัตถุพยาน',suspect:'บ้าน',victim:'สถานที่'},LC_NT={person:'บุคคล',vehicle:'ยานพาหนะ',phone:'หมายเลขโทรศัพท์',account:'บัญชี / การเงิน',org:'องค์กร',place:'สถานที่',item:'วัตถุพยาน',other:'อื่น ๆ'};
+function lcDate(t){t=String(t||'').replace('T',' ').slice(0,16);return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t)?t:''}
+function exportLinkChartCsv(priv){const nodes=chartNodes(priv),links=chartLinks(nodes),key=new Map(),cnt={s:0,p:0,n:0},rows=[['ชนิดแถว','รหัส','ชื่อ','ประเภท','จาก','ถึง','ความสัมพันธ์','แหล่งที่มา','บันทึก','วันเวลา','สถานะตรวจสอบ']];
+ const cut=(s,n)=>{s=String(s||'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1)+'…':s},join=a=>a.filter(Boolean).join(' / ');
+ nodes.forEach(n=>{const k=(n.kind==='s'?'S':n.kind==='p'?'P':'N')+(++cnt[n.kind]);key.set(n.id,k);const o=n.o;let type,notes,date='',st='pending',src='';
+  if(n.kind==='s'){type='บุคคล';notes=priv?n.sub:join([n.sub,o.desc,o.idNo&&'เลขบัตร '+o.idNo,o.phone&&'โทร '+o.phone,o.plate&&'ทะเบียน '+o.plate,o.address&&'ที่อยู่ '+o.address,o.note])}
+  else if(n.kind==='p'){type=LC_PT[o.role]||'สถานที่';date=lcDate(o.time);st=certOf(o,'certLoc')==='ok'&&certOf(o,'certTime')==='ok'?'reviewed':'pending';src=o.evNo?'แผนที่คดี: '+o.evNo:'แผนที่คดี';notes=priv?n.sub:join([n.sub,o.address,o.lat!=null&&('พิกัด '+(+o.lat).toFixed(6)+','+(+o.lng).toFixed(6)),o.desc,o.note])}
+  else{type=LC_NT[o.type]||'อื่น ๆ';st=certOf(o,'cert')==='ok'?'reviewed':'pending';notes=priv?n.sub:join([n.sub,...Object.entries(o.info||{}).map(([k2,v])=>(NINFO_ALL[k2]||k2)+' '+v),o.detail])}
+  rows.push(['รายการ',k,cut(n.label,80)||k,type,'','','',cut(src,200),cut(notes,5000),date,st])});
+ links.forEach(l=>{const a=key.get(l.a),b=key.get(l.b);if(!a||!b||a===b)return;rows.push(['เส้น','','','',a,b,cut(l.label||'เกี่ยวข้อง',80),cut(priv?'':linkEv(l),200),join([l.auto?'จากการผูกบุคคลกับจุดในแผนที่คดี':'',l.style==='sus'?'ยังไม่ยืนยัน':'ยืนยันแล้ว',l.dir?'':'ไม่ระบุทิศทาง']),lcDate(l.t),l.style==='sus'?'pending':'reviewed'])});
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ download(fname('linkchart.csv'),new Blob(['﻿',csv,'\r\n'],{type:'text/csv;charset=utf-8'}));logIt('ส่งออกตาราง Link Chart',(priv?'ซ่อนข้อมูลส่วนตัว':'ข้อมูลเต็ม')+' · '+(rows.length-1)+' แถว');toast('ดาวน์โหลด CSV แล้ว')}
 let fileH=null;
 function buildHtml(){const c=JSON.parse(JSON.stringify(C()));c._pre=Date.now().toString(36);const data=JSON.stringify({format:'case-map',version:4,case:c}).replace(/<\//g,'<\\/');
  let h=SRC0.replace(/<script type="application\/json" id="preCase">[\s\S]*?<\/script>\n?/,'');

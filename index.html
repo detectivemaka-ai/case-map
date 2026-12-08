@@ -1493,7 +1493,7 @@ function openSus(s,isNew=false){if(!s)return;showChart(false);setMode(null);view
  const done=()=>{trailFor=null;editing=null;view='sus';renderMap();renderPanel()};
  $('#back').onclick=done;$('#cancel').onclick=done;
  $('#f_photo').onchange=async ev=>{for(const f of ev.target.files){try{e.photos.push(await shrink(f))}catch(x){toast('อ่านรูปไม่ได้')}}ev.target.value='';renderPhotos()};
- $('#frm').onsubmit=ev=>{ev.preventDefault();const v=id=>$('#'+id).value.trim(),st=$('[name=sst]:checked');const s2={id:e.id,name:v('s_name'),alias:v('s_alias'),status:st?st.value:'sus',desc:v('s_desc'),clothing:v('s_cloth'),vehicle:v('s_veh'),plate:v('s_plate'),idNo:v('s_id'),phone:v('s_ph'),address:v('s_addr'),note:v('s_note'),photos:e.photos};if(!commit('suspects',s2))return;toast('บันทึกแล้ว');done()};
+ $('#frm').onsubmit=ev=>{ev.preventDefault();const v=id=>$('#'+id).value.trim(),st=$('[name=sst]:checked');const s2={id:e.id,name:v('s_name'),alias:v('s_alias'),status:st?st.value:'sus',desc:v('s_desc'),clothing:v('s_cloth'),vehicle:v('s_veh'),plate:v('s_plate'),idNo:v('s_id'),phone:v('s_ph'),address:v('s_addr'),note:v('s_note'),photos:e.photos,...(e.role?{role:e.role}:{})};if(!commit('suspects',s2))return;toast('บันทึกแล้ว');done()};
  if(!isNew){$('#del').onclick=()=>$('#delOk').hidden=false;$('#delNo').onclick=()=>$('#delOk').hidden=true;$('#delYes').onclick=()=>{c.suspects=c.suspects.filter(x=>x.id!==e.id);logIt('ลบบุคคล',itemName('suspects',e),c);c.points.forEach(p=>p.suspectIds=(p.suspectIds||[]).filter(i=>i!==e.id));save();toast('ลบแล้ว');done()}}}
 
 /* ---------- global clicks ---------- */
@@ -1596,7 +1596,7 @@ let cv={x:0,y:0,k:1},chSel=null,linkMode=false,linkFrom=null,chDrag=null,chartIn
 const chartData=()=>{const c=C();c.chart=c.chart||{};const h=c.chart;h.pos=h.pos||{};h.nodes=h.nodes||[];h.links=h.links||[];h.hidden=h.hidden||[];return h};
 const mask=(t,keep=3)=>{t=String(t||'');return t.length<=keep?t:t.slice(0,-keep).replace(/[0-9A-Za-z]/g,'x')+t.slice(-keep)};
 function chartNodes(priv){const c=C(),h=chartData(),out=[];
- c.suspects.forEach(s=>{const t=SUS[s.status]||SUS.sus;out.push({id:'s:'+s.id,kind:'s',o:s,label:susName(s,priv),sub:t[0],col:t[1],photo:s.photos[0],letter:susCode(s).slice(-1)})});
+ c.suspects.forEach(s=>{const t=SUS[s.status]||SUS.sus;out.push({id:'s:'+s.id,kind:'s',o:s,label:susName(s,priv),sub:(NROLE[s.role]&&s.role!=='none'?NROLE[s.role][0]+' · ':'')+t[0],col:t[1],photo:s.photos[0],letter:susCode(s).slice(-1)})});
  c.points.forEach(p=>{const r=ROLES[p.role]||ROLES.other;out.push({id:'p:'+p.id,kind:'p',o:p,label:p.title||r[0],sub:r[0]+(p.time?' · '+fmtClock(p.time):''),col:r[1],glyph:r[2],photo:p.role==='cctv'||p.role==='evidence'?p.photos[0]:null})});
  h.nodes.forEach(n=>{const t=NT[n.type]||NT.other;let label=n.name||t[0];if(priv){if(n.type==='person')label=n.alias||'บุคคลที่เกี่ยวข้อง';if(n.type==='phone'||n.type==='account')label=mask(n.name)}out.push({id:'n:'+n.id,kind:'n',o:n,label,sub:(NROLE[n.role]&&n.role!=='none'?NROLE[n.role][0]+' · ':'')+t[0],col:t[1],glyph:t[2],photo:n.photos&&n.photos[0]})});
  return out.filter(n=>!h.hidden.includes(n.id)&&nodePass(n))}
@@ -1846,7 +1846,7 @@ const NROLE={none:['ไม่ระบุ','#adb5bd'],suspect:['ผู้ต้�
 const NINFO={person:[['idNo','เลขบัตรประชาชน'],['nick','ชื่อเล่น'],['phone','เบอร์โทร'],['addr','ที่อยู่']],vehicle:[['make','ยี่ห้อ'],['model','รุ่น'],['color','สี'],['plate','ทะเบียน / จังหวัด'],['vin','เลขตัวถัง / เลขเครื่อง']],phone:[['imei','IMEI'],['carrier','เครือข่าย'],['owner','ผู้จดทะเบียน'],['model','รุ่นเครื่อง']],account:[['bank','ธนาคาร / แอป'],['holder','ชื่อบัญชี'],['branch','สาขา']],org:[['area','พื้นที่เคลื่อนไหว'],['leader','หัวหน้า']],place:[['addr','ที่อยู่']],item:[['serial','หมายเลข / ตำหนิ'],['color','สี / ลักษณะ']],other:[]};
 const NINFO_ALL=Object.fromEntries(Object.values(NINFO).flat());
 let nEdit=null;
-const nHasRole=n=>n.kind==='n'&&NROLE[n.o.role]&&n.o.role!=='none';
+const nHasRole=n=>(n.kind==='n'||n.kind==='s')&&NROLE[n.o.role]&&n.o.role!=='none';
 const nRing=n=>nHasRole(n)?`<circle r="37" fill="none" stroke="${NROLE[n.o.role][1]}" stroke-width="5"/>`:'';
 const nDash=n=>n.kind==='n'&&certOf(n.o,'cert')!=='ok'?' stroke-dasharray="7 5"':'';
 const nBadge=n=>n.kind==='n'&&certOf(n.o,'cert')!=='ok'?`<g transform="translate(24,-24)"><circle r="9" fill="${CERT[n.o.cert][1]}" stroke="#fff" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${n.o.cert==='est'?'~':'?'}</text></g>`:'';
@@ -2208,6 +2208,69 @@ bindAna=function(){_ba8();if(chAna==='filter'&&chFilt&&chFilt.q&&!chHi){applySea
  if($('#txSample'))$('#txSample').onclick=txSample;
  if($('#txGo')){['from','to','date','time','val'].forEach(k=>$('#m_'+k).onchange=e=>{txDraft.map[k]=+e.target.value;renderChartPanel()});$('#txGo').onclick=txCommit;$('#txCancel').onclick=()=>{txDraft=null;renderChartPanel()}}
  $$('[data-txdel]').forEach(b=>b.onclick=()=>{const id=b.dataset.txdel;if(txDelArm!==id){txDelArm=id;renderChartPanel();return}txDelArm=null;txDelBatch(id)})};
+/* ---------- v10: drug conspiracy (สมคบ ม.126) ---------- */
+Object.assign(NROLE,{boss:['ผู้สั่งการ / นายทุน','#a61e4d'],dealer:['ผู้จำหน่าย','#d9480f'],courier:['ผู้ขนส่ง / ลำเลียง','#5f3dc4'],mule:['ผู้รับเงิน / บัญชีม้า','#f08c00'],keeper:['ผู้เก็บรักษายา','#364fc7'],receiver:['ผู้รับยา / ผู้ซื้อ','#0b7285']});
+['ตกลงร่วมกันกระทำผิด','นัดหมาย / พบปะ','สั่งการ','ส่งมอบยาเสพติด','รับยาเสพติด','โอนเงินค่ายา','รับเงินค่ายา','ให้ใช้บัญชี','แชท / ข้อความ','ร่วมเดินทางขนส่ง'].forEach(x=>{if(!LINK_PRESETS.includes(x))LINK_PRESETS.unshift(x)});
+const CSP_OFF=[['sell','จำหน่าย'],['possess','มีไว้ในครอบครองเพื่อจำหน่าย'],['import','นำเข้า'],['export','ส่งออก'],['produce','ผลิต'],['other','อื่น ๆ']];
+const CSP_ITEMS=[['agree','มีการตกลง / ร่วมรู้กับสมาชิกอื่นอย่างน้อย 1 คน'],['intent','มีเจตนาร่วมให้เกิดความผิดเกี่ยวกับยาเสพติดตามที่ตกลง'],['act','มีพฤติการณ์ตามบทบาท (เช่น สั่งการ ส่งมอบ รับเงิน)'],['ev','มีพยานหลักฐานรองรับ (CDR แชท เส้นเงิน คำให้การ ของกลาง)']];
+const CSP_ROLES=['boss','dealer','courier','mule','keeper','receiver','accomplice','suspect','none'];
+let cspPriv=false,cspOpen=null;
+function cspData(){const h=chartData();h.consp=h.consp||{off:[],drug:'',note:'',m:{}};h.consp.m=h.consp.m||{};h.consp.off=h.consp.off||[];return h.consp}
+function cspPeople(){const f=chFilt;chFilt=null;const ns=chartNodes(false).filter(n=>n.kind==='s'||(n.kind==='n'&&n.o.type==='person'));chFilt=f;return ns}
+function cspMembers(){const m=cspData().m;return cspPeople().filter(n=>m[n.id]&&m[n.id].in)}
+function cspTies(){const mem=cspMembers(),ids=new Set(mem.map(n=>n.id)),f=chFilt;chFilt=null;const all=chartNodes(false),links=chartLinks(all);chFilt=f;
+ const own=new Map();all.forEach(n=>{if(n.kind==='n'&&n.o.type!=='person'){links.forEach(l=>{const o=l.a===n.id?l.b:l.b===n.id?l.a:null;if(o&&ids.has(o)&&/ใช้เบอร์|ใช้บัญชี|เป็นเจ้าของ|ใช้รถ|ให้ใช้บัญชี/.test(l.label||'')){if(!own.has(n.id))own.set(n.id,new Set());own.get(n.id).add(o)}})}});
+ const ownersOf=id=>ids.has(id)?[id]:own.has(id)?[...own.get(id)]:(()=>{const n=all.find(x=>x.id===id);if(n&&n.kind==='n'&&['phone','account'].includes(n.o.type))return links.filter(l=>!l.tx&&(l.a===id&&ids.has(l.b))||(l.b===id&&ids.has(l.a))).map(l=>l.a===id?l.b:l.a);return []})();
+ const ties=[];links.forEach(l=>{const A=ownersOf(l.a),B=ownersOf(l.b);A.forEach(a=>B.forEach(b=>{if(a!==b)ties.push({a,b,l,via:!(ids.has(l.a)&&ids.has(l.b))})}))});
+ return {mem,ids,ties,all}}
+function tieText(t,ids){const l=t.l;return (l.label||'เกี่ยวข้อง')+(t.via?' (ผ่าน '+[l.a,l.b].filter(x=>!ids.has(x)).map(nodeName).join(' – ')+')':'')+(l.tx?'':l.style==='sus'?' · ยังไม่ยืนยัน':'')+(linkEv(l)?' · หลักฐาน: '+linkEv(l):l.tx?' · '+l.ev:' · ยังไม่มีหลักฐาน')}
+function cspAuto(id,T){const mine=T.ties.filter(t=>t.a===id||t.b===id),hasEv=mine.some(t=>t.l.tx||linkEv(t.l)),act=mine.some(t=>/สั่งการ|ส่งมอบ|รับยา|โอนเงิน|รับเงิน|ขนส่ง|ให้ใช้บัญชี/.test(t.l.label||'')||(t.l.tx&&t.l.k==='money'));
+ return {agree:mine.length>0,act,ev:hasEv,mine}}
+function cspPanelHtml(){const c=cspData(),T=cspTies(),ppl=cspPeople(),m=c.m;
+ const offs=`<div class="opts">${CSP_OFF.map(([k,t])=>`<label style="--c:#a61e4d"><input type="checkbox" data-coff="${k}" ${c.off.includes(k)?'checked':''}>${t}</label>`).join('')}</div>`;
+ const memRow=n=>{const e=m[n.id]||{},a=cspAuto(n.id,T),it=e.items||{},role=n.o.role||'none',done=CSP_ITEMS.filter(([k])=>it[k]).length,col=done===4?'#2b8a3e':done?'#e67700':'#868e96',open=cspOpen===n.id;
+  return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><div style="display:flex;gap:8px;align-items:center;cursor:pointer" data-copen="${esc(n.id)}"><b style="flex:1">${esc(n.label)}</b><span style="font-size:12.5px;color:#fff;background:${col};border-radius:9px;padding:1px 8px">${done}/4</span></div>
+  <div style="font-size:13px;color:var(--muted)">${esc(NROLE[role]&&role!=='none'?NROLE[role][0]:'ยังไม่ระบุบทบาท')} · เชื่อมกับสมาชิก ${new Set(a.mine.map(t=>t.a===n.id?t.b:t.a)).size} คน</div>
+  ${open?`<label>บทบาทในเครือข่าย</label><select class="f" data-crole="${esc(n.id)}">${CSP_ROLES.map(k=>`<option value="${k}" ${role===k?'selected':''}>${NROLE[k][0]}</option>`).join('')}</select>
+  <label>องค์ประกอบ (ติ๊กเมื่อมีพยานหลักฐานรองรับ)</label>${CSP_ITEMS.map(([k,t])=>`<label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink);margin:4px 0;font-size:14px"><input type="checkbox" data-citem="${esc(n.id)}|${k}" ${it[k]?'checked':''} style="margin-top:3px"> <span>${t}${a[k]&&!it[k]?' <small style="color:#1c64f2">(ระบบพบข้อมูลในผัง)</small>':''}</span></label>`).join('')}
+  <label>ความเชื่อมโยงกับสมาชิกอื่น</label>${a.mine.length?a.mine.map(t=>`<div class="tli" data-lsel2="${esc(t.l.id)}" style="grid-template-columns:1fr"><span class="tlx"><b>${esc(nodeName(t.a===n.id?t.b:t.a))}</b><small>${esc(tieText(t,T.ids))}</small></span></div>`).join(''):'<p class="mut" style="font-size:13px">ยังไม่มีเส้นเชื่อมกับสมาชิกคนอื่น ต้องหาหลักฐานการติดต่อหรือการตกลง</p>'}
+  <label for="cn_${esc(n.id)}">บันทึก / พยานหลักฐานอื่น</label><textarea class="f" id="cn_${esc(n.id)}" data-cnote="${esc(n.id)}" style="min-height:54px" placeholder="เช่น คำให้การผู้ต้องหาร่วม ข้อ 5 / ของกลาง 2,000 เม็ด">${esc(e.note||'')}</textarea>
+  <div class="acts"><button class="btn sm danger" data-cout="${esc(n.id)}">นำออกจากกลุ่ม</button></div>`:''}</div>`};
+ const mem=T.mem,others=ppl.filter(n=>!(m[n.id]&&m[n.id].in)),lone=mem.filter(n=>!T.ties.some(t=>t.a===n.id||t.b===n.id));
+ return `<div class="acts" style="margin:0 0 8px">${anaBack}</div><h3 style="margin:0 0 2px">ตรวจองค์ประกอบสมคบ</h3><p class="mut" style="font-size:13px;margin:0 0 6px">ประมวลกฎหมายยาเสพติด ม.126 สมคบกันตั้งแต่ 2 คนขึ้นไปเพื่อกระทำความผิดเกี่ยวกับยาเสพติด เครื่องมือนี้ช่วยจัดระเบียบพยานหลักฐาน ไม่ใช่การวินิจฉัยทางกฎหมาย ตรวจตัวบทและแนวคำพิพากษาประกอบ</p>
+ <div class="stats"><div><b style="color:${mem.length>=2?'#2b8a3e':'var(--red)'}">${mem.length}</b><span>สมาชิกกลุ่ม${mem.length<2?' (ต้อง 2 คนขึ้นไป)':''}</span></div><div><b>${new Set(T.ties.map(t=>t.l.id)).size}</b><span>เส้นเชื่อมระหว่างสมาชิก</span></div><div><b style="color:${lone.length?'var(--red)':'inherit'}">${lone.length}</b><span>สมาชิกที่ยังไม่เชื่อม</span></div></div>
+ <label>ความผิดที่ตกลงจะกระทำ</label>${offs}
+ <label for="cDrug">ชนิด / ปริมาณยาเสพติด</label><input class="f" id="cDrug" value="${esc(c.drug||'')}" placeholder="เช่น เมทแอมเฟตามีน 20,000 เม็ด">
+ <div class="sec"><h3>สมาชิกกลุ่ม (${mem.length})</h3>${mem.length?mem.map(memRow).join(''):'<p class="mut">ยังไม่มี เพิ่มจากรายชื่อด้านล่าง</p>'}
+ ${others.length?`<label for="cAdd">เพิ่มบุคคลเข้ากลุ่ม</label><div style="display:flex;gap:6px"><select class="f" id="cAdd"><option value="">— เลือกบุคคล —</option>${others.map(n=>`<option value="${esc(n.id)}">${esc(trunc(n.label,40))}</option>`).join('')}</select><button class="btn sm pri" id="cAddGo">เพิ่ม</button></div>`:''}
+ <p class="mut" style="font-size:13px;margin-top:6px">เพิ่มบุคคลในผังได้ที่ "+ เพิ่มโหนด" (ประเภทบุคคล) ผู้ต้องสงสัยในแท็บบุคคลขึ้นให้อัตโนมัติ เบอร์หรือบัญชีที่ผูกกับสมาชิกด้วยเส้น "ใช้เบอร์นี้" หรือ "ให้ใช้บัญชี" จะนับการโทร / โอนผ่านเบอร์หรือบัญชีนั้นให้ด้วย</p></div>
+ <div class="sec"><h3>ผังและรายงาน</h3><div class="acts" style="margin-top:6px"><button class="btn sm" id="cHi">เน้นกลุ่มสมคบบนผัง</button><button class="btn sm" id="anaClr">ล้างการเน้น</button></div>
+ <label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:8px"><input type="checkbox" id="cPriv" ${cspPriv?'checked':''}> ซ่อนชื่อจริงในสรุป</label><div class="acts" style="margin-top:6px"><button class="btn pri" id="cRep">ดาวน์โหลดสรุปองค์ประกอบ (พิมพ์ได้)</button></div></div>`}
+function cspReport(){const c=cspData(),T=cspTies(),cs=C(),nm=n=>cspPriv?(n.kind==='s'?susCode(n.o):n.o.alias||'บุคคลที่ '+(T.mem.indexOf(n)+1)):n.label,nmId=id=>{const n=T.all.find(x=>x.id===id);return n?(T.ids.has(id)?nm(n):cspPriv&&n.kind==='n'&&['phone','account'].includes(n.o.type)?mask(n.o.name):n.label):'?'};
+ const rows=T.mem.map((n,i)=>{const e=c.m[n.id]||{},it=e.items||{},a=cspAuto(n.id,T),role=n.o.role||'none';
+  return `<tr><td>${i+1}</td><td><b>${esc(nm(n))}</b>${!cspPriv&&n.kind==='s'&&n.o.idNo?'<br><small>'+esc(n.o.idNo)+'</small>':''}</td><td>${esc(NROLE[role]&&role!=='none'?NROLE[role][0]:'-')}</td><td>${a.mine.map(t=>`• ${esc(nmId(t.a===n.id?t.b:t.a))}: ${esc((t.l.label||'เกี่ยวข้อง')+(t.l.tx?' · '+t.l.ev:linkEv(t.l)?' · หลักฐาน: '+linkEv(t.l):' · ยังไม่มีหลักฐาน'))}`).join('<br>')||'-'}</td><td>${CSP_ITEMS.map(([k,t])=>(it[k]?'☑ ':'☐ ')+esc(t)).join('<br>')}</td><td>${esc(e.note||'')}</td></tr>`}).join('');
+ const html=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>สรุปองค์ประกอบสมคบ</title><style>body{font-family:Sarabun,'TH Sarabun New',Tahoma,sans-serif;margin:24px;color:#111}h1{font-size:22px;margin:0 0 4px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #999;padding:6px;vertical-align:top;text-align:left}th{background:#eee}.m{color:#555;font-size:13px}@media print{body{margin:10mm}}</style></head><body>
+ <h1>สรุปองค์ประกอบความผิดฐานสมคบ (ประมวลกฎหมายยาเสพติด ม.126)</h1><div class="m">${esc(cs.name||'')} ${cs.caseNo?'· '+esc(cs.caseNo):''} · จัดทำ ${esc(new Date().toLocaleString('th-TH'))}</div>
+ <p><b>ความผิดที่ตกลงจะกระทำ:</b> ${esc(CSP_OFF.filter(([k])=>c.off.includes(k)).map(x=>x[1]).join(', ')||'ยังไม่ระบุ')}<br><b>ชนิด / ปริมาณยาเสพติด:</b> ${esc(c.drug||'ยังไม่ระบุ')}<br><b>จำนวนผู้ร่วมสมคบ:</b> ${T.mem.length} คน${T.mem.length<2?' (ยังไม่ครบ 2 คน)':''}</p>
+ <table><tr><th>#</th><th>ชื่อ</th><th>บทบาท</th><th>ความเชื่อมโยงกับผู้ร่วมสมคบและหลักฐาน</th><th>องค์ประกอบ</th><th>บันทึก</th></tr>${rows||'<tr><td colspan="6">ยังไม่มีสมาชิก</td></tr>'}</table>
+ <p class="m">เอกสารนี้สร้างจากข้อมูลที่ผู้บันทึกใส่ในแอพแผนที่คดี ใช้ประกอบการรวบรวมพยานหลักฐาน ไม่ใช่การวินิจฉัยทางกฎหมาย</p></body></html>`;
+ download(fname('conspiracy.html'),new Blob([html],{type:'text/html;charset=utf-8'}));logIt('ดาวน์โหลดสรุปองค์ประกอบสมคบ',T.mem.length+' คน');toast('ดาวน์โหลดสรุปแล้ว เปิดไฟล์แล้วกดพิมพ์ได้')}
+function bindCsp(){if(chAna!=='consp')return;const c=cspData(),go=()=>{save();renderChart();renderChartPanel()};
+ $$('[data-coff]').forEach(x=>x.onchange=()=>{c.off=$$('[data-coff]').filter(y=>y.checked).map(y=>y.dataset.coff);save()});
+ if($('#cDrug'))$('#cDrug').onchange=e=>{c.drug=e.target.value.trim();save()};
+ if($('#cAddGo'))$('#cAddGo').onclick=()=>{const id=$('#cAdd').value;if(!id)return toast('เลือกบุคคลก่อน');c.m[id]=Object.assign(c.m[id]||{},{in:true});cspOpen=id;logIt('เพิ่มเข้ากลุ่มสมคบ',nodeName(id));go()};
+ $$('[data-copen]').forEach(x=>x.onclick=()=>{cspOpen=cspOpen===x.dataset.copen?null:x.dataset.copen;renderChartPanel()});
+ $$('[data-crole]').forEach(x=>x.onchange=()=>{const n=cspPeople().find(y=>y.id===x.dataset.crole);if(n){n.o.role=x.value;go()}});
+ $$('[data-citem]').forEach(x=>x.onchange=()=>{const [id,k]=x.dataset.citem.split('|');const e=c.m[id]=c.m[id]||{in:true};e.items=e.items||{};e.items[k]=x.checked;go()});
+ $$('[data-cnote]').forEach(x=>x.onchange=()=>{const e=c.m[x.dataset.cnote]=c.m[x.dataset.cnote]||{in:true};e.note=x.value.trim();save()});
+ $$('[data-cout]').forEach(x=>x.onclick=()=>{const e=c.m[x.dataset.cout];if(e)e.in=false;cspOpen=null;go()});
+ if($('#cHi'))$('#cHi').onclick=()=>{const T=cspTies();chHi={dim:true,n:new Map(T.mem.map(n=>[n.id,{c:'#a61e4d'}])),l:new Map(T.ties.map(t=>[t.l.id,'#a61e4d']))};T.ties.forEach(t=>{if(t.via)[t.l.a,t.l.b].forEach(id=>{if(!chHi.n.has(id))chHi.n.set(id,{c:'#f08c00'})})});renderChart()};
+ if($('#cPriv'))$('#cPriv').onchange=e=>{cspPriv=e.target.checked};
+ if($('#cRep'))$('#cRep').onclick=cspReport}
+const _am9=anaMenuHtml,_ap9=anaPanelHtml,_ba9=bindAna;
+anaMenuHtml=function(){const n=cspMembers().length;return `<div class="sec" style="border-top:0;margin-top:4px"><h3>คดีสมคบ (ยาเสพติด)</h3><div class="acts" style="margin-top:6px"><button class="btn sm pri" data-ana="consp">ตรวจองค์ประกอบสมคบ${n?' ('+n+' คน)':''}</button></div></div>`+_am9()};
+anaPanelHtml=function(){return chAna==='consp'?filtBanner()+cspPanelHtml():_ap9()};
+bindAna=function(){_ba9();bindCsp()};
 let fileH=null;
 function buildHtml(){const c=JSON.parse(JSON.stringify(C()));c._pre=Date.now().toString(36);const data=JSON.stringify({format:'case-map',version:4,case:c}).replace(/<\//g,'<\\/');
  let h=SRC0.replace(/<script type="application\/json" id="preCase">[\s\S]*?<\/script>\n?/,'');
